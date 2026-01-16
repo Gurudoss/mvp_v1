@@ -3,6 +3,7 @@ package com.trustanddonate.backend.mvp_v1.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "student_requests")
@@ -16,8 +17,8 @@ public class StudentRequest {
     @JoinColumn(name = "student_id", nullable = false)
     private User student;
 
-    @Column(nullable = false)
-    private Double amountRequested;
+    @Column(nullable = false,precision=12)
+    private BigDecimal amountRequested;
 
     @Column(nullable = false)
     private String purpose;
@@ -26,7 +27,7 @@ public class StudentRequest {
     @Column(nullable = false)
     private RequestStatus status = RequestStatus.CREATED;
 
-    @Column(nullable = false)
+    @Column(nullable = false,updatable= false)
     private LocalDate deadline;
 
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -37,8 +38,8 @@ public class StudentRequest {
     public User getStudent() { return student; }
     public void setStudent(User student) { this.student = student; }
 
-    public Double getAmountRequested() { return amountRequested; }
-    public void setAmountRequested(Double amountRequested) { this.amountRequested = amountRequested; }
+    public BigDecimal getAmountRequested() { return amountRequested; }
+    public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
 
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
