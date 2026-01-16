@@ -41,6 +41,19 @@ public class AdminController {
         String adminEmail = authentication.getName();
         return ResponseEntity.ok(adminService.verifyRequest(id, adminEmail));
 }
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/reject/{id}")
+    public ResponseEntity<?> reject(
+        @PathVariable Long id,
+        Authentication authentication
+        ) {
+            String adminEmail = authentication.getName();
+            return ResponseEntity.ok(
+            adminService.rejectRequest(id, adminEmail)
+    );
+}
+
+
 
     // — AUDIT LOGS
     @GetMapping("/audit-logs")

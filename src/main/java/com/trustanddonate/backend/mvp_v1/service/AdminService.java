@@ -61,6 +61,37 @@ public class AdminService {
         );
         return saved;
     }
+    public StudentRequest rejectRequest(Long requestId, String adminEmail) {
+         // 1️⃣ Load admin user
+        User admin = userRepo.findByEmail(adminEmail)
+        .orElseThrow(() -> new RuntimeException("Admin not found"));
+        if (admin.getRole() != Role.ADMIN) {
+            throw new RuntimeException("Only ADMIN can reject requests");
+        
+        }
+
+    // 3️⃣ Load request
+        StudentRequest req = requestRepo.findById(requestId)
+        .orElseThrow(() -> new RuntimeException("Request not found"));
+
+    // 4️⃣ State validation
+        if (req.getStatus() != RequestStatus.CREATED) {
+            throw new IllegalStateException("Only CREATED requests can be rejected");
+        }
+
+    // 5️⃣ Update state
+        req.setStatus(RequestStatus.REJECTED);
+        StudentRequest saved = requestRepo.save(req);
+
+    // 6️⃣ Audit log
+        auditLogService.log(
+            adminEmail,
+            "REJECT_REQUEST",
+            "Request ID: " + requestId
+            );
+            return saved;
+        }
+
 
     public List<AdminAuditLog> getAuditLogs() {
         return auditLogService.getAllLogs();
