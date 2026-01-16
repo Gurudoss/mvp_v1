@@ -6,6 +6,7 @@ import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -17,7 +18,7 @@ public class StudentRequestService {
     public StudentRequestService(StudentRequestRepository repo) {
         this.repo = repo;
     }
-
+    @PreAuthorize("hasRole('STUDENT')")
     public StudentRequest create(User student, CreateRequestDto dto) {
         StudentRequest r = new StudentRequest();
         r.setStudent(student);
@@ -29,11 +30,13 @@ public class StudentRequestService {
     }
 
     // 🔐 OWNERSHIP-SAFE
+    @PreAuthorize("hasRole('STUDENT')")
     public List<StudentRequest> getMyRequests(User student) {
         return repo.findByStudent(student);
     }
 
     // 🔐 OWNERSHIP-SAFE
+    @PreAuthorize("hasRole('STUDENT')")
     public StudentRequest getMyRequestById(Long id, User student) {
         return repo.findByIdAndStudent(id, student)
                 .orElseThrow(() ->
