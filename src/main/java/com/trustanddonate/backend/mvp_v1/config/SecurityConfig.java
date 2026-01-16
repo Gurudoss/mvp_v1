@@ -33,6 +33,9 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers("/donor/**").hasRole("DONOR")
+                .requestMatchers("/student/**").hasRole("STUDENT")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(

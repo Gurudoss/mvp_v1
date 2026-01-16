@@ -13,6 +13,7 @@ public interface StudentRequestRepository
 
     // Student sees own requests
     List<StudentRequest> findByStudent(User student);
+    List<StudentRequest> findByStatus(RequestStatus status);
 
     // Admin views by status
     Optional<StudentRequest> findByIdAndStudent(Long id,User student);
