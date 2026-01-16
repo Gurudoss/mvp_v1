@@ -34,7 +34,6 @@ public class AuthService {
 
     // 🔐 LOGIN
     @Transactional   // 🔥 REQUIRED
-
     public LoginResponse login(String email, String password) {
 
         User user = userRepo.findByEmail(email)
@@ -45,7 +44,6 @@ public class AuthService {
         }
 
         // 🔥 DELETE requires transaction
-        // 🔥 Only ONE refresh token per user
         refreshRepo.deleteByUser(user);
 
         String accessToken =

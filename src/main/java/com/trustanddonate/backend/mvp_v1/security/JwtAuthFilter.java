@@ -32,6 +32,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
+        // ✅ Skip auth endpoints
         if (path.startsWith("/auth/")) {
             filterChain.doFilter(request, response);
             return;
