@@ -1,13 +1,12 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-import com.trustanddonate.backend.mvp_v1.model.Role;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
-import com.trustanddonate.backend.mvp_v1.model.AdminAuditLog;   
-import com.trustanddonate.backend.mvp_v1.repository.AdminAuditLogRepository;
+import com.trustanddonate.backend.mvp_v1.model.AdminAuditLog;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
+import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -33,24 +32,16 @@ public class AdminService {
 
     public StudentRequest verifyRequest(Long requestId, String adminEmail) {
 
-        // 1️⃣ Load admin user
+        // Load admin (for audit only)
         User admin = userRepo.findByEmail(adminEmail)
                 .orElseThrow(() -> new RuntimeException("Admin not found"));
 
-        // 2️⃣ Role check
-        if (admin.getRole() != Role.ADMIN) {
-            throw new RuntimeException("Only ADMIN can verify requests");
-        }
-
-        // 3️⃣ Load request
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        if (req.getStatus() != RequestStatus.CREATED) {
-            throw new IllegalStateException("Request already processed");
-        }
+        // 🔒 STATE RULE
+        RequestStateGuard.ensureCanVerify(req.getStatus());
 
-        // 4️⃣ Update state
         req.setStatus(RequestStatus.VERIFIED);
         StudentRequest saved = requestRepo.save(req);
 
@@ -61,39 +52,30 @@ public class AdminService {
         );
         return saved;
     }
+
     public StudentRequest rejectRequest(Long requestId, String adminEmail) {
-         // 1️⃣ Load admin user
+
         User admin = userRepo.findByEmail(adminEmail)
-        .orElseThrow(() -> new RuntimeException("Admin not found"));
-        if (admin.getRole() != Role.ADMIN) {
-            throw new RuntimeException("Only ADMIN can reject requests");
-        
-        }
+                .orElseThrow(() -> new RuntimeException("Admin not found"));
 
-    // 3️⃣ Load request
         StudentRequest req = requestRepo.findById(requestId)
-        .orElseThrow(() -> new RuntimeException("Request not found"));
+                .orElseThrow(() -> new RuntimeException("Request not found"));
 
-    // 4️⃣ State validation
-        if (req.getStatus() != RequestStatus.CREATED) {
-            throw new IllegalStateException("Only CREATED requests can be rejected");
-        }
+        // 🔒 STATE RULE
+        RequestStateGuard.ensureCanReject(req.getStatus());
 
-    // 5️⃣ Update state
         req.setStatus(RequestStatus.REJECTED);
         StudentRequest saved = requestRepo.save(req);
 
-    // 6️⃣ Audit log
         auditLogService.log(
-            adminEmail,
-            "REJECT_REQUEST",
-            "Request ID: " + requestId
-            );
-            return saved;
-        }
-
+                adminEmail,
+                "REJECT_REQUEST",
+                "Request ID: " + requestId
+        );
+        return saved;
+    }
 
     public List<AdminAuditLog> getAuditLogs() {
         return auditLogService.getAllLogs();
-    }       
+    }
 }
