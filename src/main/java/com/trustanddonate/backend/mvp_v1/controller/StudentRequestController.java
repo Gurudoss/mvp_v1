@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
 import org.springframework.http.ResponseEntity;
@@ -22,14 +23,20 @@ public class StudentRequestController {
     }
 
     @PostMapping("/request")
-    public ResponseEntity<?> create(
-            @RequestBody CreateRequestDto dto
-    ) {
-        return ResponseEntity.ok(
-                service.create(
-                        currentUserService.getCurrentUser(),
-                        dto
-                )
-        );
+    public ResponseEntity<?> create(@RequestBody CreateRequestDto dto) {
+        User student = currentUserService.getCurrentUser();
+        return ResponseEntity.ok(service.create(student, dto));
+    }
+
+    @GetMapping("/requests")
+    public ResponseEntity<?> myRequests() {
+        User student = currentUserService.getCurrentUser();
+        return ResponseEntity.ok(service.getMyRequests(student));
+    }
+
+    @GetMapping("/request/{id}")
+    public ResponseEntity<?> myRequest(@PathVariable Long id) {
+        User student = currentUserService.getCurrentUser();
+        return ResponseEntity.ok(service.getMyRequestById(id, student));
     }
 }

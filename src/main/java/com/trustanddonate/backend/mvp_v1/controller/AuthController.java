@@ -1,5 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
+import com.trustanddonate.backend.mvp_v1.dto.RegisterRequest;
+import com.trustanddonate.backend.mvp_v1.model.Role;
 import com.trustanddonate.backend.mvp_v1.dto.LoginRequest;
 import com.trustanddonate.backend.mvp_v1.dto.LoginResponse;
 import com.trustanddonate.backend.mvp_v1.model.RefreshToken;
@@ -30,6 +32,22 @@ public class AuthController {
         this.refreshRepo = refreshRepo;
         this.jwtUtil = jwtUtil;
     }
+    
+    @PostMapping("/register")
+    public ResponseEntity<?> register(
+        @RequestBody RegisterRequest request
+        ) {
+                authService.register(
+                        request.name,
+                        request.email,
+                        request.password,
+                        request.role
+                        );
+                        return ResponseEntity.status(201).body("User registered");
+                }
+
+
+
 
     // 🔐 LOGIN
     @PostMapping("/login")

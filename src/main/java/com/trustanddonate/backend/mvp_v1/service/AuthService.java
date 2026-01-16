@@ -3,6 +3,7 @@ package com.trustanddonate.backend.mvp_v1.service;
 import com.trustanddonate.backend.mvp_v1.dto.LoginResponse;
 import com.trustanddonate.backend.mvp_v1.model.RefreshToken;
 import com.trustanddonate.backend.mvp_v1.model.User;
+import com.trustanddonate.backend.mvp_v1.model.Role;
 import com.trustanddonate.backend.mvp_v1.repository.RefreshTokenRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.security.JwtUtil;
@@ -71,4 +72,22 @@ public class AuthService {
             refreshRepo.deleteByToken(token);
         }
     }
-}
+    @Transactional
+    public void register(
+        String name,
+        String email,
+        String password,
+        Role role
+        ) {
+            if (userRepo.findByEmail(email).isPresent()) {
+                throw new RuntimeException("Email already exists");
+            }
+            
+            User user = new User();
+            user.setName(name);
+            user.setEmail(email);
+            user.setPassword(passwordEncoder.encode(password));
+            user.setRole(role);
+            userRepo.save(user);
+        }
+    }
