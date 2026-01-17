@@ -30,7 +30,6 @@ public class AdminService {
     public List<StudentRequest> getAllRequests() {
         return requestRepo.findAll();
     }
-    @PreAuthorize("hasRole('ADMIN')")
     public StudentRequest verifyRequest(Long requestId, String adminEmail) {
 
         // Load admin (for audit only)
@@ -53,7 +52,6 @@ public class AdminService {
         );
         return saved;
     }
-    @PreAuthorize("hasRole('ADMIN')")
     public StudentRequest rejectRequest(Long requestId, String adminEmail) {
 
         User admin = userRepo.findByEmail(adminEmail)

@@ -18,7 +18,6 @@ public class StudentRequestService {
     public StudentRequestService(StudentRequestRepository repo) {
         this.repo = repo;
     }
-    @PreAuthorize("hasRole('STUDENT')")
     public StudentRequest create(User student, CreateRequestDto dto) {
         StudentRequest r = new StudentRequest();
         r.setStudent(student);
@@ -30,13 +29,11 @@ public class StudentRequestService {
     }
 
     // 🔐 OWNERSHIP-SAFE
-    @PreAuthorize("hasRole('STUDENT')")
     public List<StudentRequest> getMyRequests(User student) {
         return repo.findByStudent(student);
     }
 
     // 🔐 OWNERSHIP-SAFE
-    @PreAuthorize("hasRole('STUDENT')")
     public StudentRequest getMyRequestById(Long id, User student) {
         return repo.findByIdAndStudent(id, student)
                 .orElseThrow(() ->
