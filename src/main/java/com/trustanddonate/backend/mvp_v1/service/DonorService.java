@@ -1,12 +1,18 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
-import com.trustanddonate.backend.mvp_v1.model.*;
-import com.trustanddonate.backend.mvp_v1.repository.*;
+import com.trustanddonate.backend.mvp_v1.model.Donation;
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
+import com.trustanddonate.backend.mvp_v1.model.User;
+import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
+import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class DonorService {
@@ -22,6 +28,12 @@ public class DonorService {
         this.donationRepo = donationRepo;
     }
 
+    // ✅ Donor can view only VERIFIED requests
+    public List<StudentRequest> viewVerifiedRequests() {
+        return requestRepo.findByStatus(RequestStatus.VERIFIED);
+    }
+
+    // 💰 Fund a student request
     @Transactional
     public StudentRequest fund(
             User donor,
@@ -31,31 +43,29 @@ public class DonorService {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // 🔐 Only VERIFIED requests
+        // 🔒 State rule (only VERIFIED)
         RequestStateGuard.ensureCanFund(req.getStatus());
 
-
-        // 🔐 Donor cannot fund own request
+        // 🔒 Donor cannot fund own request
         if (req.getStudent().getId().equals(donor.getId())) {
             throw new RuntimeException("Cannot fund your own request");
         }
 
-        // 💰 Update funded amount
-        BigDecimal newTotal =
-                req.getFundedAmount().add(amount);
+        // 💰 Calculate new funded amount
+        BigDecimal newTotal = req.getFundedAmount().add(amount);
 
         if (newTotal.compareTo(req.getAmountRequested()) > 0) {
-            throw new RuntimeException("Funding exceeds required amount");
+            throw new RuntimeException("Funding exceeds requested amount");
         }
 
         req.setFundedAmount(newTotal);
 
-        // ✅ Fully funded
+        // ✅ Fully funded → update status
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
         }
 
-        // 🧾 Save donation
+        // 🧾 Save donation record
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
