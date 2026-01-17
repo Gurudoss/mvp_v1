@@ -2,6 +2,7 @@ package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
+import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +32,8 @@ public class DonorService {
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
         // 🔐 Only VERIFIED requests
-        if (req.getStatus() != RequestStatus.VERIFIED) {
-            throw new RuntimeException("Request not open for funding");
-        }
+        RequestStateGuard.ensureCanFund(req.getStatus());
+
 
         // 🔐 Donor cannot fund own request
         if (req.getStudent().getId().equals(donor.getId())) {
