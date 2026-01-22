@@ -9,11 +9,15 @@ import java.time.LocalDateTime;
 public class StudentRequestResponse {
 
     public Long id;
+
     public BigDecimal amountRequested;
     public BigDecimal fundedAmount;
+
     public String purpose;
     public RequestStatus status;
-    public LocalDate deadline;
-    public LocalDateTime createdAt;
 
+    public LocalDate deadline;
+
+    // optional – OK for student to see their own request time
+    public LocalDateTime createdAt;
 }

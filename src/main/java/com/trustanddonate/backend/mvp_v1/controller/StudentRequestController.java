@@ -1,9 +1,11 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -24,21 +26,40 @@ public class StudentRequestController {
         this.currentUserService = currentUserService;
     }
 
+    // ✅ CREATE REQUEST
     @PostMapping("/request")
     public ResponseEntity<?> create(@RequestBody CreateRequestDto dto) {
         User student = currentUserService.getCurrentUser();
-        return ResponseEntity.ok(service.create(student, dto));
+
+        return ResponseEntity.ok(
+                StudentRequestMapper.toStudent(
+                        service.create(student, dto)
+                )
+        );
     }
 
+    // ✅ VIEW MY REQUESTS
     @GetMapping("/requests")
     public ResponseEntity<?> myRequests() {
         User student = currentUserService.getCurrentUser();
-        return ResponseEntity.ok(service.getMyRequests(student));
+
+        return ResponseEntity.ok(
+                service.getMyRequests(student)
+                        .stream()
+                        .map(StudentRequestMapper::toStudent)
+                        .toList()
+        );
     }
 
+    // ✅ VIEW SINGLE REQUEST (OWN ONLY)
     @GetMapping("/request/{id}")
     public ResponseEntity<?> myRequest(@PathVariable Long id) {
         User student = currentUserService.getCurrentUser();
-        return ResponseEntity.ok(service.getMyRequestById(id, student));
+
+        return ResponseEntity.ok(
+                StudentRequestMapper.toStudent(
+                        service.getMyRequestById(id, student)
+                )
+        );
     }
 }

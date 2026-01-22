@@ -1,10 +1,12 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
+import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/admin")
@@ -17,48 +19,38 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    // ✅ DASHBOARD
-    @GetMapping("/dashboard")
-    public String adminDashboard() {
-        return "ADMIN dashboard accessed";
-    }
-
-    //  VIEW ALL REQUESTS
     @GetMapping("/requests")
     public ResponseEntity<?> allRequests() {
-        return ResponseEntity.ok(adminService.getAllRequests());
+        return ResponseEntity.ok(
+                adminService.getAllRequests()
+                        .stream()
+                        .map(StudentRequestMapper::toAdmin)
+                        .toList()
+        );
     }
 
-    //  VERIFY REQUEST
-    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/verify/{id}")
     public ResponseEntity<?> verify(
             @PathVariable Long id,
             Authentication authentication
     ) {
-        System.out.println("AUTH NAME = " + authentication.getName());
-        System.out.println("AUTHORITIES = " + authentication.getAuthorities());
+        return ResponseEntity.ok(
+                adminService.verifyRequest(id, authentication.getName())
+        );
+    }
 
-        String adminEmail = authentication.getName();
-        return ResponseEntity.ok(adminService.verifyRequest(id, adminEmail));
-}
-    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(
-        @PathVariable Long id,
-        Authentication authentication
-        ) {
-            String adminEmail = authentication.getName();
-            return ResponseEntity.ok(
-            adminService.rejectRequest(id, adminEmail)
-    );
-}
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                adminService.rejectRequest(id, authentication.getName())
+        );
+    }
 
-
-
-    // — AUDIT LOGS
     @GetMapping("/audit-logs")
-    public ResponseEntity<?> getAuditLogs() {
+    public ResponseEntity<?> auditLogs() {
         return ResponseEntity.ok(adminService.getAuditLogs());
     }
 }

@@ -15,6 +15,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 
+@CrossOrigin(
+    origins = "http://localhost:5173",
+    allowCredentials= "true",
+    allowedHeaders = "*",
+    methods = { RequestMethod.GET, RequestMethod.POST, RequestMethod.OPTIONS }
+)
+
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -55,6 +62,7 @@ public class AuthController {
             @RequestBody LoginRequest request,
             HttpServletResponse response
     ) {
+        try{
         LoginResponse tokens =
                 authService.login(
                         request.getEmail(),
@@ -72,6 +80,14 @@ public class AuthController {
         return ResponseEntity.ok(
                 new LoginResponse(tokens.getAccessToken(), null)
         );
+        }
+catch (RuntimeException ex) {
+
+        // 👇 THIS is the key fix
+        return ResponseEntity
+                .status(401)
+                .body("Invalid email or password");
+    }
     }
 
     // 🔁 REFRESH (ROTATION)

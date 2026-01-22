@@ -1,6 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
-import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
+import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.DonorService;
 
@@ -9,7 +9,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -28,25 +27,27 @@ public class DonorController {
         this.currentUserService = currentUserService;
     }
 
-    // ✅ Donor sees ONLY verified requests
+    // ✅ VERIFIED ONLY + DTO
     @GetMapping("/requests")
-    public ResponseEntity<List<StudentRequest>> viewVerifiedRequests() {
-        return ResponseEntity.ok(donorService.viewVerifiedRequests());
+    public ResponseEntity<?> viewVerifiedRequests() {
+        return ResponseEntity.ok(
+                donorService.viewVerifiedRequests()
+                        .stream()
+                        .map(StudentRequestMapper::toDonor)
+                        .toList()
+        );
     }
 
-    // 💰 Donor funds a request
     @PostMapping("/fund/{requestId}")
-    public ResponseEntity<StudentRequest> fund(
+    public ResponseEntity<?> fund(
             @PathVariable Long requestId,
             @RequestBody Map<String, BigDecimal> body
     ) {
-        BigDecimal amount = body.get("amount");
-
         return ResponseEntity.ok(
                 donorService.fund(
                         currentUserService.getCurrentUser(),
                         requestId,
-                        amount
+                        body.get("amount")
                 )
         );
     }

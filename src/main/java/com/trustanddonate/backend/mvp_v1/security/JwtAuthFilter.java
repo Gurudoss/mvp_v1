@@ -30,14 +30,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
-        String path = request.getServletPath();
+        String path = request.getRequestURI();
 
-        // ✅ Skip auth endpoints
+        // ✅ 1️⃣ SKIP AUTH ENDPOINTS
         if (path.startsWith("/auth/")) {
             filterChain.doFilter(request, response);
             return;
         }
 
+        // ✅ 2️⃣ SKIP PREFLIGHT (CRITICAL FOR CORS)
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 🔐 READ AUTH HEADER
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -47,11 +54,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
 
+        // 🔐 VALIDATE TOKEN
         if (!jwtUtil.validateAccessToken(token)) {
             filterChain.doFilter(request, response);
             return;
         }
 
+        // 🔐 EXTRACT USER
         String email = jwtUtil.extractEmail(token);
         String role = jwtUtil.extractRole(token);
 
