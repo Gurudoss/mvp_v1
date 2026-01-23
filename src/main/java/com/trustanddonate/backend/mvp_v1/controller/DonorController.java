@@ -4,6 +4,9 @@ import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.DonorService;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -27,27 +30,39 @@ public class DonorController {
         this.currentUserService = currentUserService;
     }
 
-    // ✅ VERIFIED ONLY + DTO
+    // ✅ VIEW VERIFIED REQUESTS (PAGINATED + DONOR DTO)
     @GetMapping("/requests")
-    public ResponseEntity<?> viewVerifiedRequests() {
+    public ResponseEntity<?> viewVerifiedRequests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        size = Math.min(size, 50); // 🔒 abuse protection
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("createdAt").descending()
+        );
+
         return ResponseEntity.ok(
-                donorService.viewVerifiedRequests()
-                        .stream()
+                donorService.viewVerifiedRequests(pageable)
                         .map(StudentRequestMapper::toDonor)
-                        .toList()
         );
     }
 
+    // 💰 FUND A REQUEST
     @PostMapping("/fund/{requestId}")
     public ResponseEntity<?> fund(
             @PathVariable Long requestId,
             @RequestBody Map<String, BigDecimal> body
     ) {
         return ResponseEntity.ok(
-                donorService.fund(
-                        currentUserService.getCurrentUser(),
-                        requestId,
-                        body.get("amount")
+                StudentRequestMapper.toDonor(
+                        donorService.fund(
+                                currentUserService.getCurrentUser(),
+                                requestId,
+                                body.get("amount")
+                        )
                 )
         );
     }

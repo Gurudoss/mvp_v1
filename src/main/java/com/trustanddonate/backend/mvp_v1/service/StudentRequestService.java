@@ -7,6 +7,9 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 
 import java.util.List;
 
@@ -29,8 +32,8 @@ public class StudentRequestService {
     }
 
     // 🔐 OWNERSHIP-SAFE
-    public List<StudentRequest> getMyRequests(User student) {
-        return repo.findByStudent(student);
+    public Page<StudentRequest> getMyRequests(User student,Pageable pageable) {
+        return repo.findByStudent(student,pageable);
     }
 
     // 🔐 OWNERSHIP-SAFE

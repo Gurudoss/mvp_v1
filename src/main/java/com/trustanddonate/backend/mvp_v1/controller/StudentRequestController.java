@@ -1,11 +1,16 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.dto.response.StudentRequestResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +33,9 @@ public class StudentRequestController {
 
     // ✅ CREATE REQUEST
     @PostMapping("/request")
-    public ResponseEntity<?> create(@RequestBody CreateRequestDto dto) {
+    public ResponseEntity<StudentRequestResponse> create(
+            @RequestBody CreateRequestDto dto
+    ) {
         User student = currentUserService.getCurrentUser();
 
         return ResponseEntity.ok(
@@ -38,22 +45,34 @@ public class StudentRequestController {
         );
     }
 
-    // ✅ VIEW MY REQUESTS
+    //  VIEW MY REQUESTS (PAGINATED)
     @GetMapping("/requests")
-    public ResponseEntity<?> myRequests() {
+    public ResponseEntity<Page<StudentRequestResponse>> myRequests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        //  HARD LIMIT (security)
+        size = Math.min(size, 50);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("createdAt").descending()
+        );
+
         User student = currentUserService.getCurrentUser();
 
         return ResponseEntity.ok(
-                service.getMyRequests(student)
-                        .stream()
+                service.getMyRequests(student, pageable)
                         .map(StudentRequestMapper::toStudent)
-                        .toList()
         );
     }
 
-    // ✅ VIEW SINGLE REQUEST (OWN ONLY)
+    //  VIEW SINGLE REQUEST (OWN ONLY)
     @GetMapping("/request/{id}")
-    public ResponseEntity<?> myRequest(@PathVariable Long id) {
+    public ResponseEntity<StudentRequestResponse> myRequest(
+            @PathVariable Long id
+    ) {
         User student = currentUserService.getCurrentUser();
 
         return ResponseEntity.ok(

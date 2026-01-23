@@ -10,6 +10,9 @@ import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -29,8 +32,8 @@ public class DonorService {
     }
 
     // ✅ Donor can view only VERIFIED requests
-    public List<StudentRequest> viewVerifiedRequests() {
-        return requestRepo.findByStatus(RequestStatus.VERIFIED);
+    public Page<StudentRequest> viewVerifiedRequests(Pageable pageable) {
+        return requestRepo.findByStatus(RequestStatus.VERIFIED,pageable);
     }
 
     // 💰 Fund a student request
