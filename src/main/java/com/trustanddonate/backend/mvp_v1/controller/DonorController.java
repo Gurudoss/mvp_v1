@@ -1,5 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
+import com.trustanddonate.backend.mvp_v1.dto.response.DonorRequestResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.DonorService;
@@ -30,13 +31,13 @@ public class DonorController {
         this.currentUserService = currentUserService;
     }
 
-    // ✅ VIEW VERIFIED REQUESTS (PAGINATED + DONOR DTO)
+    // ✅ DONOR VIEW — URGENCY ONLY (NO DEADLINE)
     @GetMapping("/requests")
     public ResponseEntity<?> viewVerifiedRequests(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        size = Math.min(size, 50); // 🔒 abuse protection
+        size = Math.min(size, 50);
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -45,12 +46,13 @@ public class DonorController {
         );
 
         return ResponseEntity.ok(
-                donorService.viewVerifiedRequests(pageable)
+                donorService
+                        .viewVerifiedRequests(pageable)
                         .map(StudentRequestMapper::toDonor)
         );
     }
 
-    // 💰 FUND A REQUEST
+    // 💰 FUND REQUEST
     @PostMapping("/fund/{requestId}")
     public ResponseEntity<?> fund(
             @PathVariable Long requestId,

@@ -1,6 +1,8 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
+import com.trustanddonate.backend.mvp_v1.dto.response.AdminRequestResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
 
 import org.springframework.data.domain.PageRequest;
@@ -10,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/admin")
@@ -22,11 +26,13 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    // ✅ VIEW ALL REQUESTS (PAGINATED + ADMIN DTO)
+    // ✅ ADMIN VIEW — FULL DATA + FILTERS
     @GetMapping("/requests")
-    public ResponseEntity<?> allRequests(
+    public ResponseEntity<?> getAllRequests(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) LocalDate deadlineBefore,
+            @RequestParam(required = false) RequestStatus status
     ) {
         size = Math.min(size, 50); // 🔒 abuse protection
 
@@ -37,12 +43,13 @@ public class AdminController {
         );
 
         return ResponseEntity.ok(
-                adminService.getAllRequests(pageable)
+                adminService
+                        .getAllRequests(deadlineBefore, status, pageable)
                         .map(StudentRequestMapper::toAdmin)
         );
     }
 
-    // ✅ VERIFY REQUEST
+    // ✅ VERIFY
     @PostMapping("/verify/{id}")
     public ResponseEntity<?> verify(
             @PathVariable Long id,
@@ -53,7 +60,7 @@ public class AdminController {
         );
     }
 
-    // ❌ REJECT REQUEST
+    // ❌ REJECT
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(
             @PathVariable Long id,

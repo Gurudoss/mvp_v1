@@ -11,6 +11,6 @@ public class DonorRequestResponse {
     public BigDecimal amountRequested;
     public BigDecimal fundedAmount;
     public String purpose;
-    public LocalDate deadline;
+    public String urgency;
     public RequestStatus status;
 }
