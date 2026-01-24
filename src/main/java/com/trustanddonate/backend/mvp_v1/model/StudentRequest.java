@@ -6,7 +6,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "student_requests")
+@Table(
+    name = "student_requests",
+    indexes = {
+        @Index(name = "idx_request_status", columnList = "status"),
+        @Index(name = "idx_request_deadline", columnList = "deadline"),
+        @Index(name = "idx_request_created", columnList = "createdAt")
+    }
+    )
+
 public class StudentRequest {
 
     @Id

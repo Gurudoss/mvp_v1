@@ -1,6 +1,5 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
-import com.trustanddonate.backend.mvp_v1.dto.response.AdminRequestResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
@@ -26,15 +25,16 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    // ✅ ADMIN VIEW — FULL DATA + FILTERS
+    // 🔍 ADMIN SEARCH (DAY 30)
     @GetMapping("/requests")
-    public ResponseEntity<?> getAllRequests(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+    public ResponseEntity<?> searchRequests(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) RequestStatus status,
             @RequestParam(required = false) LocalDate deadlineBefore,
-            @RequestParam(required = false) RequestStatus status
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
-        size = Math.min(size, 50); // 🔒 abuse protection
+        size = Math.min(size, 50);
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -44,7 +44,7 @@ public class AdminController {
 
         return ResponseEntity.ok(
                 adminService
-                        .getAllRequests(deadlineBefore, status, pageable)
+                        .searchRequests(search, status, deadlineBefore, pageable)
                         .map(StudentRequestMapper::toAdmin)
         );
     }

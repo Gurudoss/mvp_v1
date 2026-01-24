@@ -1,8 +1,8 @@
 package com.trustanddonate.backend.mvp_v1.repository;
 
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,35 +10,54 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 
-public interface StudentRequestRepository
-        extends JpaRepository<StudentRequest, Long> {
+public interface StudentRequestRepository extends JpaRepository<StudentRequest, Long> {
 
     // ================= STUDENT =================
-
-    // Student sees only own requests (paginated)
     Page<StudentRequest> findByStudent(User student, Pageable pageable);
-
-    // Student sees only own specific request
     Optional<StudentRequest> findByIdAndStudent(Long id, User student);
 
-    // ================= DONOR =================
-
-    // Donor sees only VERIFIED requests
-    Page<StudentRequest> findByStatus(RequestStatus status, Pageable pageable);
-
-    // ================= ADMIN (DAY 29) =================
-
+    // ================= DONOR SEARCH =================
     @Query("""
         SELECT r FROM StudentRequest r
-        WHERE (:status IS NULL OR r.status = :status)
-          AND (:deadlineBefore IS NULL OR r.deadline <= :deadlineBefore)
+        WHERE r.status = 'VERIFIED'
+          AND (:search IS NULL OR LOWER(r.purpose) LIKE LOWER(CONCAT('%', :search, '%')))
+          AND (:minAmount IS NULL OR r.amountRequested >= :minAmount)
+          AND (:maxAmount IS NULL OR r.amountRequested <= :maxAmount)
+    """)
+    Page<StudentRequest> searchForDonor(
+            @Param("search") String search,
+            @Param("minAmount") BigDecimal minAmount,
+            @Param("maxAmount") BigDecimal maxAmount,
+            Pageable pageable
+    );
+
+    // ================= ADMIN SEARCH (POSTGRES SAFE) =================
+    @Query("""
+        SELECT r FROM StudentRequest r
+        JOIN r.student s
+        WHERE
+          (
+            :search IS NULL OR
+            LOWER(r.purpose) LIKE LOWER(CONCAT('%', :search, '%')) OR
+            LOWER(s.name) LIKE LOWER(CONCAT('%', :search, '%')) OR
+            LOWER(s.email) LIKE LOWER(CONCAT('%', :search, '%'))
+          )
+          AND (
+            :status IS NULL OR r.status = :status
+          )
+          AND (
+            CAST(:deadlineBefore AS date) IS NULL
+            OR r.deadline <= CAST(:deadlineBefore AS date)
+          )
     """)
     Page<StudentRequest> findForAdmin(
-            @Param("deadlineBefore") LocalDate deadlineBefore,
+            @Param("search") String search,
             @Param("status") RequestStatus status,
+            @Param("deadlineBefore") LocalDate deadlineBefore,
             Pageable pageable
     );
 }

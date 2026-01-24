@@ -11,11 +11,9 @@ import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
-
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @Service
 public class DonorService {
@@ -31,12 +29,22 @@ public class DonorService {
         this.donationRepo = donationRepo;
     }
 
-    // ✅ Donor can view only VERIFIED requests
-    public Page<StudentRequest> viewVerifiedRequests(Pageable pageable) {
-        return requestRepo.findByStatus(RequestStatus.VERIFIED,pageable);
+    // 🔍 DONOR SEARCH (Day 30)
+    public Page<StudentRequest> searchRequests(
+            String search,
+            BigDecimal minAmount,
+            BigDecimal maxAmount,
+            Pageable pageable
+    ) {
+        return requestRepo.searchForDonor(
+                search,
+                minAmount,
+                maxAmount,
+                pageable
+        );
     }
 
-    // 💰 Fund a student request
+    // 💰 FUND REQUEST
     @Transactional
     public StudentRequest fund(
             User donor,
@@ -46,15 +54,12 @@ public class DonorService {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // 🔒 State rule (only VERIFIED)
         RequestStateGuard.ensureCanFund(req.getStatus());
 
-        // 🔒 Donor cannot fund own request
         if (req.getStudent().getId().equals(donor.getId())) {
             throw new RuntimeException("Cannot fund your own request");
         }
 
-        // 💰 Calculate new funded amount
         BigDecimal newTotal = req.getFundedAmount().add(amount);
 
         if (newTotal.compareTo(req.getAmountRequested()) > 0) {
@@ -63,12 +68,10 @@ public class DonorService {
 
         req.setFundedAmount(newTotal);
 
-        // ✅ Fully funded → update status
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
         }
 
-        // 🧾 Save donation record
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
