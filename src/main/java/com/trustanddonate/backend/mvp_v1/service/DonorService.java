@@ -8,6 +8,7 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -75,7 +76,7 @@ public class DonorService {
                 req.getAmountRequested().subtract(req.getFundedAmount());
 
         if (amount.compareTo(remaining) > 0) {
-            throw new IllegalStateException("Donation exceeds remaining amount");
+            throw new BusinessRuleException("Donation exceeds remaining amount");
         }
 
         // 6️⃣ Apply funding

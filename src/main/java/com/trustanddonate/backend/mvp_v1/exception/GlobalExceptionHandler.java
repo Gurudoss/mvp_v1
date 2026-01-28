@@ -96,15 +96,22 @@ public class GlobalExceptionHandler {
                 ));
     }
     @ExceptionHandler(DataIntegrityViolationException.class)
-public ResponseEntity<ErrorResponse> handleDbViolation(
+    public ResponseEntity<ErrorResponse> handleDbViolation(
         DataIntegrityViolationException ex
-) {
-    return ResponseEntity
-            .status(HttpStatus.CONFLICT)
-            .body(new ErrorResponse(
-                    "DATA_INTEGRITY_VIOLATION",
-                    "Invalid or conflicting data"
-            ));
-}
-
+        ) {
+                return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(
+                        "DATA_INTEGRITY_VIOLATION",
+                        "Invalid or conflicting data"
+                        ));
+            }
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessRule(
+        BusinessRuleException ex
+        ) {
+                return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("BUSINESS_RULE_VIOLATION", ex.getMessage()));
+        }
 }
