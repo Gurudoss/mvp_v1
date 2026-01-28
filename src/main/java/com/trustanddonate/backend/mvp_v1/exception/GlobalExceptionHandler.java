@@ -6,6 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.stream.Collectors;
@@ -94,4 +95,16 @@ public class GlobalExceptionHandler {
                         "Something went wrong"
                 ));
     }
+    @ExceptionHandler(DataIntegrityViolationException.class)
+public ResponseEntity<ErrorResponse> handleDbViolation(
+        DataIntegrityViolationException ex
+) {
+    return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(new ErrorResponse(
+                    "DATA_INTEGRITY_VIOLATION",
+                    "Invalid or conflicting data"
+            ));
+}
+
 }

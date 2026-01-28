@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 
 @Service
 public class DonorService {
@@ -77,8 +79,9 @@ public class DonorService {
         }
 
         // 6️⃣ Apply funding
-        BigDecimal newTotal = req.getFundedAmount().add(amount);
-        req.setFundedAmount(newTotal);
+        BigDecimal newTotal = req.getFundedAmount()
+        .add(amount)
+        .setScale(2, RoundingMode.HALF_UP);
 
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
@@ -88,7 +91,7 @@ public class DonorService {
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
-        donation.setAmount(amount);
+        donation.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
         donationRepo.save(donation);
 
         // 8️⃣ Persist updated request

@@ -25,16 +25,17 @@
         @JoinColumn(name = "student_id", nullable = false)
         private User student;
 
-        @Column(nullable = false)
+        @Column(nullable = false, precision =12, scale=2)
         private BigDecimal amountRequested;
 
-        @Column(nullable = false)
+        @Column(nullable = false, precision=12, scale =2)
         private BigDecimal fundedAmount = BigDecimal.ZERO;
 
         @Column(nullable = false, columnDefinition = "TEXT")
         private String purpose;
 
         @Enumerated(EnumType.STRING)
+        @Column(nullable = false)
         private RequestStatus status = RequestStatus.CREATED;
 
         private LocalDate deadline;

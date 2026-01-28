@@ -18,7 +18,7 @@ public class Donation {
     @ManyToOne
     private StudentRequest request;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision=12, scale =2)
     private BigDecimal amount;
 
     private LocalDateTime donatedAt = LocalDateTime.now();
