@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -74,4 +76,8 @@ public interface StudentRequestRepository
             @Param("deadlineBefore") LocalDate deadlineBefore,
             Pageable pageable
     );
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM StudentRequest r WHERE r.id = :id")
+    Optional<StudentRequest> findByIdForUpdate(@Param("id") Long id);
+
 }

@@ -31,4 +31,10 @@ public final class RequestStateGuard {
             );
         }
     }
+    public static void ensureNotAlreadyFunded(RequestStatus status) {
+        if (status == RequestStatus.FUNDED) {
+            throw new IllegalStateException("Request already funded");
+        }
+    }
+
 }

@@ -1,5 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
+import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
 import com.trustanddonate.backend.mvp_v1.model.Donation;
 import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
@@ -7,11 +8,10 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
-import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
@@ -44,51 +44,54 @@ public class DonorService {
         );
     }
 
-    // 💰 FUND REQUEST — DAY 33 SAFE MONEY LOGIC
+    // 💰 FUND REQUEST — DAY 34 SAFE MONEY + CONCURRENCY
     @Transactional
     public StudentRequest fund(
             User donor,
             Long requestId,
             BigDecimal amount
     ) {
-        // 1️⃣ Validate amount
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalStateException("Donation amount must be greater than zero");
-        }
-
-        StudentRequest req = requestRepo.findById(requestId)
+        // 1️⃣ Lock & load request FIRST
+        StudentRequest req = requestRepo.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new NotFoundException("Request not found"));
 
         // 2️⃣ State validation
         RequestStateGuard.ensureCanFund(req.getStatus());
 
-        // 3️⃣ Prevent self-funding
+        // 3️⃣ Validate amount
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("Donation amount must be positive");
+        }
+
+        // 4️⃣ Prevent self-funding
         if (req.getStudent().getId().equals(donor.getId())) {
             throw new IllegalStateException("Cannot fund your own request");
         }
 
-        // 4️⃣ Prevent overfunding
-        BigDecimal newTotal = req.getFundedAmount().add(amount);
+        // 5️⃣ Prevent overfunding
+        BigDecimal remaining =
+                req.getAmountRequested().subtract(req.getFundedAmount());
 
-        if (newTotal.compareTo(req.getAmountRequested()) > 0) {
-            throw new IllegalStateException("Funding exceeds requested amount");
+        if (amount.compareTo(remaining) > 0) {
+            throw new IllegalStateException("Donation exceeds remaining amount");
         }
 
-        // 5️⃣ Apply funding
+        // 6️⃣ Apply funding
+        BigDecimal newTotal = req.getFundedAmount().add(amount);
         req.setFundedAmount(newTotal);
 
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
         }
 
-        // 6️⃣ Log donation
+        // 7️⃣ Log donation
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
         donation.setAmount(amount);
         donationRepo.save(donation);
 
-        // 7️⃣ Persist updated request
+        // 8️⃣ Persist updated request
         return requestRepo.save(req);
     }
 }
