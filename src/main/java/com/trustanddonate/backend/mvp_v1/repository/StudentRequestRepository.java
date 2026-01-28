@@ -14,19 +14,32 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 
-public interface StudentRequestRepository extends JpaRepository<StudentRequest, Long> {
+public interface StudentRequestRepository
+        extends JpaRepository<StudentRequest, Long> {
 
     // ================= STUDENT =================
+
     Page<StudentRequest> findByStudent(User student, Pageable pageable);
+
     Optional<StudentRequest> findByIdAndStudent(Long id, User student);
 
     // ================= DONOR SEARCH =================
+
     @Query("""
         SELECT r FROM StudentRequest r
         WHERE r.status = 'VERIFIED'
-          AND (:search IS NULL OR LOWER(r.purpose) LIKE LOWER(CONCAT('%', :search, '%')))
-          AND (:minAmount IS NULL OR r.amountRequested >= :minAmount)
-          AND (:maxAmount IS NULL OR r.amountRequested <= :maxAmount)
+          AND (
+              :search IS NULL
+              OR r.purpose ILIKE CONCAT('%', CAST(:search AS text), '%')
+          )
+          AND (
+              :minAmount IS NULL
+              OR r.amountRequested >= :minAmount
+          )
+          AND (
+              :maxAmount IS NULL
+              OR r.amountRequested <= :maxAmount
+          )
     """)
     Page<StudentRequest> searchForDonor(
             @Param("search") String search,
@@ -35,24 +48,25 @@ public interface StudentRequestRepository extends JpaRepository<StudentRequest, 
             Pageable pageable
     );
 
-    // ================= ADMIN SEARCH (POSTGRES SAFE) =================
+    // ================= ADMIN SEARCH =================
+
     @Query("""
         SELECT r FROM StudentRequest r
         JOIN r.student s
-        WHERE
-          (
-            :search IS NULL OR
-            LOWER(r.purpose) LIKE LOWER(CONCAT('%', :search, '%')) OR
-            LOWER(s.name) LIKE LOWER(CONCAT('%', :search, '%')) OR
-            LOWER(s.email) LIKE LOWER(CONCAT('%', :search, '%'))
-          )
-          AND (
-            :status IS NULL OR r.status = :status
-          )
-          AND (
-            CAST(:deadlineBefore AS date) IS NULL
-            OR r.deadline <= CAST(:deadlineBefore AS date)
-          )
+        WHERE (
+            :search IS NULL
+            OR r.purpose ILIKE CONCAT('%', CAST(:search AS text), '%')
+            OR s.name ILIKE CONCAT('%', CAST(:search AS text), '%')
+            OR s.email ILIKE CONCAT('%', CAST(:search AS text), '%')
+        )
+        AND (
+            :status IS NULL
+            OR r.status = :status
+        )
+        AND (
+            :deadlineBefore IS NULL
+            OR r.deadline <= :deadlineBefore
+        )
     """)
     Page<StudentRequest> findForAdmin(
             @Param("search") String search,

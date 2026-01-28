@@ -15,12 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 
-@CrossOrigin(
-    origins = "http://localhost:5173",
-    allowCredentials= "true",
-    allowedHeaders = "*",
-    methods = { RequestMethod.GET, RequestMethod.POST, RequestMethod.OPTIONS }
-)
+
 
 @RestController
 @RequestMapping("/auth")

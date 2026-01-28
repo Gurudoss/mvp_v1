@@ -7,7 +7,7 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
-
+import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -54,7 +54,7 @@ public class AdminService {
                 .orElseThrow(() -> new RuntimeException("Admin not found"));
 
         StudentRequest request = requestRepo.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
+                .orElseThrow(() -> new NotFoundException("Request not found"));
 
         // 🔒 State machine validation
         RequestStateGuard.ensureCanVerify(request.getStatus());

@@ -6,7 +6,7 @@ import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
-
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,7 +34,7 @@ public class StudentRequestController {
     // ✅ CREATE REQUEST
     @PostMapping("/request")
     public ResponseEntity<StudentRequestResponse> create(
-            @RequestBody CreateRequestDto dto
+            @Valid @RequestBody CreateRequestDto dto
     ) {
         User student = currentUserService.getCurrentUser();
 
@@ -81,4 +81,19 @@ public class StudentRequestController {
                 )
         );
     }
+    // ✏️ EDIT REQUEST (DAY 33 IMMUTABILITY RULE)
+@PatchMapping("/request/{id}")
+public ResponseEntity<StudentRequestResponse> update(
+        @PathVariable Long id,
+        @Valid @RequestBody CreateRequestDto dto
+) {
+    User student = currentUserService.getCurrentUser();
+
+    return ResponseEntity.ok(
+            StudentRequestMapper.toStudent(
+                    service.update(id, student, dto)
+            )
+    );
+}
+
 }
