@@ -1,77 +1,86 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
+import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
 import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
-import com.trustanddonate.backend.mvp_v1.model.Donation;
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
-import com.trustanddonate.backend.mvp_v1.model.User;
+import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
+import com.trustanddonate.backend.mvp_v1.repository.IdempotencyKeyRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
-import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-
+import java.util.Optional;
 
 @Service
 public class DonorService {
 
     private final StudentRequestRepository requestRepo;
     private final DonationRepository donationRepo;
+    private final IdempotencyKeyRepository idempotencyRepo;
 
     public DonorService(
             StudentRequestRepository requestRepo,
-            DonationRepository donationRepo
+            DonationRepository donationRepo,
+            IdempotencyKeyRepository idempotencyRepo
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
+        this.idempotencyRepo = idempotencyRepo;
     }
 
-    // 🔍 DONOR SEARCH
-    public Page<StudentRequest> searchRequests(
-            String search,
-            BigDecimal minAmount,
-            BigDecimal maxAmount,
-            Pageable pageable
-    ) {
-        return requestRepo.searchForDonor(
-                search,
-                minAmount,
-                maxAmount,
-                pageable
-        );
-    }
-
-    // 💰 FUND REQUEST — DAY 34 SAFE MONEY + CONCURRENCY
     @Transactional
     public StudentRequest fund(
             User donor,
             Long requestId,
-            BigDecimal amount
+            BigDecimal amount,
+            String idempotencyKey
     ) {
-        // 1️⃣ Lock & load request FIRST
+        // 1️⃣ Validate amount
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessRuleException("Donation amount must be positive");
+        }
+
+        // 2️⃣ Create request hash (requestId + amount)
+        String requestHash = DigestUtils.sha256Hex(
+                requestId + ":" + amount.setScale(2, RoundingMode.HALF_UP)
+        );
+
+        // 3️⃣ Check idempotency key
+        Optional<IdempotencyKey> existing =
+                idempotencyRepo.findByKeyAndUser(idempotencyKey, donor);
+
+        if (existing.isPresent()) {
+            IdempotencyKey key = existing.get();
+
+            if (!key.getRequestHash().equals(requestHash)) {
+                throw new BusinessRuleException(
+                        "Idempotency key reused with different request"
+                );
+            }
+
+            return requestRepo.findById(key.getRequestId())
+                    .orElseThrow(() -> new NotFoundException("Request not found"));
+        }
+
+        // 4️⃣ Lock request
         StudentRequest req = requestRepo.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new NotFoundException("Request not found"));
 
-        // 2️⃣ State validation
+        // 5️⃣ State validation
         RequestStateGuard.ensureCanFund(req.getStatus());
 
-        // 3️⃣ Validate amount
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalStateException("Donation amount must be positive");
-        }
-
-        // 4️⃣ Prevent self-funding
+        // 6️⃣ Prevent self funding
         if (req.getStudent().getId().equals(donor.getId())) {
-            throw new IllegalStateException("Cannot fund your own request");
+            throw new BusinessRuleException("Cannot fund your own request");
         }
 
-        // 5️⃣ Prevent overfunding
+        // 7️⃣ Prevent over funding
         BigDecimal remaining =
                 req.getAmountRequested().subtract(req.getFundedAmount());
 
@@ -79,23 +88,49 @@ public class DonorService {
             throw new BusinessRuleException("Donation exceeds remaining amount");
         }
 
-        // 6️⃣ Apply funding
-        BigDecimal newTotal = req.getFundedAmount()
-        .add(amount)
-        .setScale(2, RoundingMode.HALF_UP);
+        // 8️⃣ Apply funding
+        BigDecimal newTotal =
+                req.getFundedAmount().add(amount).setScale(2, RoundingMode.HALF_UP);
+
+        req.setFundedAmount(newTotal);
 
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
         }
 
-        // 7️⃣ Log donation
+        // 9️⃣ Save donation
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
         donation.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
         donationRepo.save(donation);
 
-        // 8️⃣ Persist updated request
+        // 🔟 Save idempotency key
+        idempotencyRepo.save(
+                new IdempotencyKey(
+                        idempotencyKey,
+                        donor,
+                        requestHash,
+                        req.getId()
+                )
+        );
+
         return requestRepo.save(req);
     }
+    
+
+public Page<StudentRequest> searchRequests(
+        String search,
+        BigDecimal minAmount,
+        BigDecimal maxAmount,
+        Pageable pageable
+) {
+    return requestRepo.searchForDonor(
+            search,
+            minAmount,
+            maxAmount,
+            pageable
+    );
+}
+
 }

@@ -4,6 +4,8 @@ import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.DonorService;
 import com.trustanddonate.backend.mvp_v1.dto.DonateRequestDto;
+import com.trustanddonate.backend.mvp_v1.model.IdempotencyKey;
+import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,14 +61,19 @@ public class DonorController {
     @PostMapping("/fund/{requestId}")
     public ResponseEntity<?> fund(
             @PathVariable Long requestId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody DonateRequestDto dto
     ) {
+    if (idempotencyKey == null || idempotencyKey.isBlank()) {
+        throw new BusinessRuleException("Idempotency-Key header is required");
+    }
         return ResponseEntity.ok(
                 StudentRequestMapper.toDonor(
                         donorService.fund(
                                 currentUserService.getCurrentUser(),
                                 requestId,
-                                dto.amount
+                                dto.amount,
+                                idempotencyKey
                         )
                 )
         );
