@@ -7,6 +7,8 @@ import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.IdempotencyKeyRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+import com.trustanddonate.backend.mvp_v1.event.DonationCompletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,15 +25,18 @@ public class DonorService {
     private final StudentRequestRepository requestRepo;
     private final DonationRepository donationRepo;
     private final IdempotencyKeyRepository idempotencyRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
     public DonorService(
             StudentRequestRepository requestRepo,
             DonationRepository donationRepo,
-            IdempotencyKeyRepository idempotencyRepo
+            IdempotencyKeyRepository idempotencyRepo,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
         this.idempotencyRepo = idempotencyRepo;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -114,6 +119,15 @@ public class DonorService {
                         req.getId()
                 )
         );
+        eventPublisher.publishEvent(
+                new DonationCompletedEvent(
+                        donation.getId(),
+                        req.getId(),
+                        donor.getEmail(),
+                        donation.getAmount()
+    )
+);
+
 
         return requestRepo.save(req);
     }
