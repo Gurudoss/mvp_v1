@@ -12,6 +12,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.time.LocalDateTime;
 
@@ -42,15 +43,15 @@ public class AuthController {
     
     @PostMapping("/register")
     public ResponseEntity<?> register(
-        @RequestBody RegisterRequest request
+        @Valid @RequestBody RegisterRequest request
         ) {
                 authService.register(
-                        request.name,
-                        request.email,
-                        request.password,
-                        request.role
+                        request.getName(),
+                        request.getEmail(),
+                        request.getPassword(),
+                        request.getRole()
                         );
-                        return ResponseEntity.status(201).body("User registered");
+                        return ResponseEntity.status(201).body(java.util.Map.of("message", "User registered"));
                 }
 
 

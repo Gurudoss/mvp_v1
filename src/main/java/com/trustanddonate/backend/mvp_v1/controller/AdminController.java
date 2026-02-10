@@ -2,6 +2,8 @@ package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
+import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
+import com.trustanddonate.backend.mvp_v1.dto.RejectRequestDto;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,9 +16,12 @@ import org.springframework.web.bind.annotation.*;
 public class AdminController {
 
     private final AdminService adminService;
+    private final RequestTrackingService trackingService;
 
-    public AdminController(AdminService adminService) {
+
+    public AdminController(AdminService adminService,RequestTrackingService trackingService) {
         this.adminService = adminService;
+        this.trackingService = trackingService;
     }
 
     @GetMapping("/requests")
@@ -28,6 +33,24 @@ public class AdminController {
                         .toList()
         );
     }
+
+    @GetMapping("/request/{id}")
+    public ResponseEntity<?> getRequestById(@PathVariable Long id) {
+        return ResponseEntity.ok(
+            StudentRequestMapper.toAdmin(
+            adminService.getRequestById(id)
+        )
+    );
+}
+    @GetMapping("/request/{id}/tracking")
+@PreAuthorize("hasRole('ADMIN')")
+public ResponseEntity<?> adminTracking(@PathVariable Long id) {
+    var req = adminService.getRequestById(id);
+    return ResponseEntity.ok(trackingService.getTracking(req));
+}
+
+
+
 
     @PostMapping("/verify/{id}")
     public ResponseEntity<?> verify(
@@ -42,10 +65,11 @@ public class AdminController {
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(
             @PathVariable Long id,
+            @RequestBody RejectRequestDto dto,
             Authentication authentication
     ) {
         return ResponseEntity.ok(
-                adminService.rejectRequest(id, authentication.getName())
+                adminService.rejectRequest(id, dto.getReason(), authentication.getName())
         );
     }
 

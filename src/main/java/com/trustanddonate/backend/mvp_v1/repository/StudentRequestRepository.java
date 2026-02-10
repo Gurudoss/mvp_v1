@@ -17,4 +17,7 @@ public interface StudentRequestRepository
 
     // Admin views by status
     Optional<StudentRequest> findByIdAndStudent(Long id,User student);
+
+    // Donor views only VERIFIED
+    Optional<StudentRequest> findByIdAndStatus(Long id, RequestStatus status);
 }

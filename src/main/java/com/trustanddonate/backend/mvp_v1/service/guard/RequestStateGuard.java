@@ -19,7 +19,7 @@ public final class RequestStateGuard {
     public static void ensureCanReject(RequestStatus status) {
         if (status != RequestStatus.CREATED) {
             throw new IllegalStateException(
-                "Only CREATED requests can be rejected"
+                "Cannot fund request in satus " + status
             );
         }
     }

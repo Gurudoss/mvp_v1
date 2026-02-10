@@ -32,6 +32,10 @@ public class StudentRequest {
     private LocalDate deadline;
 
     private LocalDateTime createdAt = LocalDateTime.now();
+    @Column(length = 500)
+    private String rejectionReason;
+
+
 
     // ✅ GETTERS / SETTERS
 
@@ -60,4 +64,12 @@ public class StudentRequest {
     public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) {this.rejectionReason = rejectionReason;}
+
+
+    
+
+
 }

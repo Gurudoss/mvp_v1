@@ -1,23 +1,44 @@
 package com.trustanddonate.backend.mvp_v1.dto.response;
 
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
+
 public class StudentRequestResponse {
 
-    public Long id;
+    private Long id;
+    private BigDecimal amountRequested;
+    private BigDecimal fundedAmount;
+    private String purpose;
+    private RequestStatus status;
+    private LocalDate deadline;
+    private LocalDateTime createdAt;
+    private UrgencyLevel urgency;
 
-    public BigDecimal amountRequested;
-    public BigDecimal fundedAmount;
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public String purpose;
-    public RequestStatus status;
+    public BigDecimal getAmountRequested() { return amountRequested; }
+    public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
 
-    public LocalDate deadline;
+    public BigDecimal getFundedAmount() { return fundedAmount; }
+    public void setFundedAmount(BigDecimal fundedAmount) { this.fundedAmount = fundedAmount; }
 
-    // optional – OK for student to see their own request time
-    public LocalDateTime createdAt;
+    public String getPurpose() { return purpose; }
+    public void setPurpose(String purpose) { this.purpose = purpose; }
+
+    public RequestStatus getStatus() { return status; }
+    public void setStatus(RequestStatus status) { this.status = status; }
+
+    public LocalDate getDeadline() { return deadline; }
+    public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public UrgencyLevel getUrgency() { return urgency; }
+    public void setUrgency(UrgencyLevel urgency) { this.urgency = urgency; }
 }

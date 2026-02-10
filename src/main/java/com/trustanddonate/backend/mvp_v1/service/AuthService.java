@@ -88,6 +88,8 @@ public class AuthService {
             user.setEmail(email);
             user.setPassword(passwordEncoder.encode(password));
             user.setRole(role);
+
+
             userRepo.save(user);
         }
     }

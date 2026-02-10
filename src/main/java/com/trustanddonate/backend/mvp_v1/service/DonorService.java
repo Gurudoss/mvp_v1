@@ -7,6 +7,7 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,16 +20,27 @@ public class DonorService {
 
     private final StudentRequestRepository requestRepo;
     private final DonationRepository donationRepo;
+    private final RequestTrackingService trackingService;
+
+    
 
     public DonorService(
             StudentRequestRepository requestRepo,
-            DonationRepository donationRepo
+            DonationRepository donationRepo,
+            RequestTrackingService trackingService
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
+        this.trackingService = trackingService;
     }
 
     // ✅ Donor can view only VERIFIED requests
+    public StudentRequest getVerifiedRequestById(Long id) {
+        return requestRepo
+            .findByIdAndStatus(id, RequestStatus.VERIFIED)
+            .orElseThrow(() -> new RuntimeException("Request not found"));
+}
+
     public List<StudentRequest> viewVerifiedRequests() {
         return requestRepo.findByStatus(RequestStatus.VERIFIED);
     }
@@ -72,6 +84,20 @@ public class DonorService {
         donation.setAmount(amount);
         donationRepo.save(donation);
 
-        return requestRepo.save(req);
+// ✅ SAVE REQUEST FIRST
+StudentRequest saved = requestRepo.save(req);
+
+// ✅ TRACK BEFORE RETURN
+trackingService.track(
+        saved,
+        saved.getStatus(),
+        "DONOR",
+        "Donation received: ₹" + amount
+);
+
+// ✅ RETURN LAST
+return saved;
+
+
     }
 }
