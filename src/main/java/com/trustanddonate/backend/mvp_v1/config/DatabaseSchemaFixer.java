@@ -32,6 +32,10 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("donations", "anonymous_donor_name", "VARCHAR(255)");
         ensureColumn("donations", "anonymous_donor_email", "VARCHAR(255)");
 
+        // Fix 'student_profiles' table for direct college payments
+        ensureColumn("student_profiles", "college_upi_id", "VARCHAR(255)");
+        ensureColumn("student_profiles", "college_bank_account_details", "VARCHAR(500)");
+
         System.out.println("✅ Database schema check completed.");
     }
 

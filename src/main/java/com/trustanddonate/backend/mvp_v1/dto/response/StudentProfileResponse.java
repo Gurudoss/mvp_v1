@@ -8,6 +8,8 @@ public class StudentProfileResponse {
     private String course;
     private String yearOfStudy;
     private String phoneNumber;
+    private String collegeUpiId;
+    private String collegeBankAccountDetails;
 
     // getters & setters
     public boolean isProfileCompleted() { return profileCompleted; }
@@ -22,4 +24,8 @@ public class StudentProfileResponse {
     public void setYearOfStudy(String yearOfStudy) { this.yearOfStudy = yearOfStudy; }
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+    public String getCollegeUpiId() { return collegeUpiId; }
+    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
+    public String getCollegeBankAccountDetails() { return collegeBankAccountDetails; }
+    public void setCollegeBankAccountDetails(String collegeBankAccountDetails) { this.collegeBankAccountDetails = collegeBankAccountDetails; }
 }

@@ -11,6 +11,7 @@ import com.trustanddonate.backend.mvp_v1.service.AuthService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
@@ -30,6 +31,9 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenRepository refreshRepo;
     private final JwtUtil jwtUtil;
+
+    @Value("${app.security.cookie.secure:false}")
+    private boolean secureCookie;
 
     public AuthController(
             AuthService authService,
@@ -72,7 +76,7 @@ public class AuthController {
 
         Cookie cookie = new Cookie("refreshToken", tokens.getRefreshToken());
         cookie.setHttpOnly(true);
-        cookie.setSecure(false); // true in prod
+        cookie.setSecure(secureCookie); // Configurable for prod
         cookie.setPath("/auth/refresh");
         cookie.setMaxAge(7 * 24 * 60 * 60);
 
@@ -125,7 +129,7 @@ catch (RuntimeException ex) {
 
         Cookie cookie = new Cookie("refreshToken", newRefresh);
         cookie.setHttpOnly(true);
-        cookie.setSecure(false);
+        cookie.setSecure(secureCookie);
         cookie.setPath("/auth/refresh");
         cookie.setMaxAge(7 * 24 * 60 * 60);
 

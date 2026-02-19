@@ -26,7 +26,9 @@ public class StudentProfileService {
                                         String college,
                                         String course,
                                         String year,
-                                        String phone) {
+                                        String phone,
+                                        String collegeUpiId,
+                                        String collegeBankAccountDetails) {
 
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -43,6 +45,8 @@ public class StudentProfileService {
         profile.setCourse(course);
         profile.setYearOfStudy(year);
         profile.setPhoneNumber(phone);
+        profile.setCollegeUpiId(collegeUpiId);
+        profile.setCollegeBankAccountDetails(collegeBankAccountDetails);
 
         return repo.save(profile);
     }
@@ -72,6 +76,8 @@ public StudentProfileResponse getMyProfile(String email){
     response.setCourse(profile.getCourse());
     response.setYearOfStudy(profile.getYearOfStudy());
     response.setPhoneNumber(profile.getPhoneNumber());
+    response.setCollegeUpiId(profile.getCollegeUpiId());
+    response.setCollegeBankAccountDetails(profile.getCollegeBankAccountDetails());
 
     return response;
 }

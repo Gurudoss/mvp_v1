@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.PublicRequestResponse;
+import com.trustanddonate.backend.mvp_v1.dto.response.RequestTrackingResponse;
 import com.trustanddonate.backend.mvp_v1.dto.response.VerificationBadgeResponse;
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class PublicService {
@@ -20,6 +22,7 @@ public class PublicService {
     private final StudentProfileRepository profileRepo;
     private final DonationRepository donationRepo;
     private final FileStorageService fileStorageService;
+    private final RequestTrackingService trackingService;
 
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
@@ -28,11 +31,18 @@ public class PublicService {
     private static final long ID_OBFUSCATION_KEY = 92837465L;
     private static final int RADIX = 36;
 
-    public PublicService(StudentRequestRepository requestRepo, StudentProfileRepository profileRepo, DonationRepository donationRepo, FileStorageService fileStorageService) {
+    public PublicService(
+            StudentRequestRepository requestRepo,
+            StudentProfileRepository profileRepo,
+            DonationRepository donationRepo,
+            FileStorageService fileStorageService,
+            RequestTrackingService trackingService
+    ) {
         this.requestRepo = requestRepo;
         this.profileRepo = profileRepo;
         this.donationRepo = donationRepo;
         this.fileStorageService = fileStorageService;
+        this.trackingService = trackingService;
     }
 
     /**
@@ -41,8 +51,8 @@ public class PublicService {
     public PublicRequestResponse getPublicRequest(Long id) {
         // Only show VERIFIED or later-stage requests publicly
         StudentRequest request = requestRepo.findById(id)
-                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED)
-                .orElseThrow(() -> new RuntimeException("Request not found or not available for public view"));
+                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED) // 🔒 Prevent leaking existence of unverified/rejected requests
+                .orElseThrow(() -> new RuntimeException("Request not found"));
 
         StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())
                 .orElseThrow(() -> new RuntimeException("Student profile not found for this request"));
@@ -71,6 +81,16 @@ public class PublicService {
         badges.setIdentityChecked(request.isIdentityChecked());
         badges.setGuardianContacted(request.isGuardianContacted());
         response.setBadges(badges);
+
+        // STEP 3 (Trust): Add payment details and disclaimers
+        response.setCollegeUpiId(profile.getCollegeUpiId());
+        response.setCollegeBankAccountDetails(profile.getCollegeBankAccountDetails());
+        response.setVerificationDisclaimer("Documents verified by platform admin. Fee demand confirmed with the institution.");
+        response.setPaymentDisclaimer("Payment goes directly to the institution. Trust & Donate does not hold funds. Student uploads fee receipt after funding is complete.");
+
+
+        // STEP 4: Funding Confirmation & Transparency Timeline
+        response.setTimeline(trackingService.getTracking(request));
 
         // STEP 5: Show completion proof to close the trust loop
         if (request.getStatus() == RequestStatus.COMPLETED) {

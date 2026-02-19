@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.dto.response;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 // STEP 1 & 5: DTO for the Public Request Page
 public class PublicRequestResponse {
@@ -14,6 +15,13 @@ public class PublicRequestResponse {
     private String purpose;
     private String status;
     private VerificationBadgeResponse badges;
+    private List<RequestTrackingResponse> timeline;
+
+    // STEP 3 (Trust): Direct College Payment Details
+    private String collegeUpiId;
+    private String collegeBankAccountDetails;
+    private String paymentDisclaimer;
+    private String verificationDisclaimer;
 
     // STEP 5: Student Completion Proof
     private String completionThankYouMessage;
@@ -47,6 +55,21 @@ public class PublicRequestResponse {
 
     public VerificationBadgeResponse getBadges() { return badges; }
     public void setBadges(VerificationBadgeResponse badges) { this.badges = badges; }
+
+    public List<RequestTrackingResponse> getTimeline() { return timeline; }
+    public void setTimeline(List<RequestTrackingResponse> timeline) { this.timeline = timeline; }
+
+    public String getCollegeUpiId() { return collegeUpiId; }
+    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
+
+    public String getCollegeBankAccountDetails() { return collegeBankAccountDetails; }
+    public void setCollegeBankAccountDetails(String collegeBankAccountDetails) { this.collegeBankAccountDetails = collegeBankAccountDetails; }
+
+    public String getPaymentDisclaimer() { return paymentDisclaimer; }
+    public void setPaymentDisclaimer(String paymentDisclaimer) { this.paymentDisclaimer = paymentDisclaimer; }
+
+    public String getVerificationDisclaimer() { return verificationDisclaimer; }
+    public void setVerificationDisclaimer(String verificationDisclaimer) { this.verificationDisclaimer = verificationDisclaimer; }
 
     public String getCompletionThankYouMessage() { return completionThankYouMessage; }
     public void setCompletionThankYouMessage(String completionThankYouMessage) { this.completionThankYouMessage = completionThankYouMessage; }

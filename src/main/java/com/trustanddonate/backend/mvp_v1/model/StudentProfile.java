@@ -24,6 +24,12 @@ public class StudentProfile {
 
     private boolean verified = false;
 
+    // Fields for direct college payment
+    @Column(length = 255)
+    private String collegeUpiId;
+    @Column(length = 500)
+    private String collegeBankAccountDetails;
+
     // getters setters
 public Long getId() { return id; }
 
@@ -45,5 +51,11 @@ public String getYearOfStudy(){ return yearOfStudy; }
 
 public void setPhoneNumber(String phoneNumber){ this.phoneNumber = phoneNumber; }
 public String getPhoneNumber(){ return phoneNumber; }
+
+public String getCollegeUpiId() { return collegeUpiId; }
+public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
+
+public String getCollegeBankAccountDetails() { return collegeBankAccountDetails; }
+public void setCollegeBankAccountDetails(String collegeBankAccountDetails) { this.collegeBankAccountDetails = collegeBankAccountDetails; }
 
 }

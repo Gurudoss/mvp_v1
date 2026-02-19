@@ -147,8 +147,8 @@ public class AdminService {
         BigDecimal newTotal = req.getFundedAmount().add(donation.getAmount());
 
         if (newTotal.compareTo(req.getAmountRequested()) > 0) {
-            // For now, we log and proceed. A real system would need a refund/allocation process.
-            System.out.println("WARN: Over-funding on request ID: " + req.getId());
+            // Prevent over-funding. The admin should be notified to handle this case manually.
+            throw new IllegalStateException("Operation failed: Verifying this donation would exceed the requested amount. Requested: " + req.getAmountRequested() + ", Current+New: " + newTotal);
         }
 
         req.setFundedAmount(newTotal);

@@ -11,8 +11,8 @@ import java.util.UUID;
 @Service
 public class FileStorageService {
 
-    // ABSOLUTE PATH - Now configurable via environment variable
-    @Value("${file.upload.dir:C:/uploads/}")
+    // Use a path relative to the user's home directory for better portability.
+    @Value("${file.upload.dir:${user.home}/trust-and-donate-uploads}")
     private String UPLOAD_DIR;
 
     // 🔒 ALLOWED FILE TYPES (SECURITY: Prevent malicious file uploads)

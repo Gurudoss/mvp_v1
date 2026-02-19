@@ -2,12 +2,11 @@ package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.request.CreateProfileRequest;
 import com.trustanddonate.backend.mvp_v1.dto.response.StudentProfileResponse;
+import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentProfileService;
-import com.trustanddonate.backend.mvp_v1.model.User;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -16,17 +15,18 @@ import org.springframework.security.access.prepost.PreAuthorize;
 public class StudentProfileController {
 
     private final StudentProfileService service;
+    private final CurrentUserService currentUserService;
 
-    public StudentProfileController(StudentProfileService service) {
+    public StudentProfileController(StudentProfileService service, CurrentUserService currentUserService) {
         this.service = service;
+        this.currentUserService = currentUserService;
     }
 
     // CREATE PROFILE
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody CreateProfileRequest req,
-                                         Authentication authentication) {
+    public ResponseEntity<?> create(@RequestBody CreateProfileRequest req) {
 
-        String email = authentication.getName();
+        String email = currentUserService.getCurrentUser().getEmail();
 
         service.createProfile(
                 email,
@@ -34,20 +34,22 @@ public class StudentProfileController {
                 req.getCollegeName(),
                 req.getCourse(),
                 req.getYearOfStudy(),
-                req.getPhoneNumber()
+                req.getPhoneNumber(),
+                req.getCollegeUpiId(),
+                req.getCollegeBankAccountDetails()
         );
 
         return ResponseEntity.ok(
-            java.util.Map.of("message", "Profile created"));
+                java.util.Map.of("message", "Profile created"));
     }
 
     // GET MY PROFILE
     @GetMapping("/me")
-public ResponseEntity<StudentProfileResponse> me(Authentication authentication) {
+    public ResponseEntity<StudentProfileResponse> me() {
 
-    String email = authentication.getName();
+        String email = currentUserService.getCurrentUser().getEmail();
 
-    return ResponseEntity.ok(service.getMyProfile(email));
-}
+        return ResponseEntity.ok(service.getMyProfile(email));
+    }
 
 }
