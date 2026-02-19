@@ -65,7 +65,7 @@ public class DocumentController {
         );
     }
 
-    // 🔒 FIXED: Added ownership check to prevent IDOR vulnerability
+    // FIXED: Added ownership check to prevent IDOR vulnerability
     @GetMapping("/{requestId}")
     public List<RequestDocument> getDocuments(
             @PathVariable Long requestId,

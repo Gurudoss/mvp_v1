@@ -51,7 +51,7 @@ public class PublicService {
     public PublicRequestResponse getPublicRequest(Long id) {
         // Only show VERIFIED or later-stage requests publicly
         StudentRequest request = requestRepo.findById(id)
-                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED) // 🔒 Prevent leaking existence of unverified/rejected requests
+                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED) // Prevent leaking existence of unverified/rejected requests
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
         StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())

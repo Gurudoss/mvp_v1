@@ -34,7 +34,7 @@ public class DonorService {
         this.trackingService = trackingService;
     }
 
-    // ✅ Donor can view only VERIFIED requests
+    // Donor can view only VERIFIED requests
     public StudentRequest getVerifiedRequestById(Long id) {
         return requestRepo
             .findByIdAndStatus(id, RequestStatus.VERIFIED)
@@ -45,7 +45,7 @@ public class DonorService {
         return requestRepo.findByStatus(RequestStatus.VERIFIED);
     }
 
-    // 💰 Fund a student request
+    // Fund a student request
     @Transactional
     public StudentRequest fund(
             User donor,
@@ -55,10 +55,10 @@ public class DonorService {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // 🔒 State rule (only VERIFIED)
+        // State rule (only VERIFIED)
         RequestStateGuard.ensureCanFund(req.getStatus());
 
-        // 🔒 Donor cannot fund own request
+        // Donor cannot fund own request
         if (req.getStudent().getId().equals(donor.getId())) {
             throw new RuntimeException("Cannot fund your own request");
         }
@@ -72,22 +72,22 @@ public class DonorService {
 
         req.setFundedAmount(newTotal);
 
-        // ✅ Fully funded → update status
+        // Fully funded -> update status
         if (newTotal.compareTo(req.getAmountRequested()) == 0) {
             req.setStatus(RequestStatus.FUNDED);
         }
 
-        // 🧾 Save donation record
+        // Save donation record
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
         donation.setAmount(amount);
         donationRepo.save(donation);
 
-// ✅ SAVE REQUEST FIRST
+// SAVE REQUEST FIRST
 StudentRequest saved = requestRepo.save(req);
 
-// ✅ TRACK BEFORE RETURN
+// TRACK BEFORE RETURN
 trackingService.track(
         saved,
         saved.getStatus(),
@@ -95,7 +95,7 @@ trackingService.track(
         "Donation received: ₹" + amount
 );
 
-// ✅ RETURN LAST
+// RETURN LAST
 return saved;
 
 

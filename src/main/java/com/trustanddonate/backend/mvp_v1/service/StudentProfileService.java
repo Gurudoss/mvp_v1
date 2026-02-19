@@ -33,7 +33,7 @@ public class StudentProfileService {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // 🔥 Prevent duplicate profile
+        // Prevent duplicate profile
         if(repo.findByUserId(user.getId()).isPresent()){
             throw new RuntimeException("Profile already exists");
         }
@@ -55,7 +55,7 @@ public class StudentProfileService {
 
 public StudentProfileResponse getMyProfile(String email){
 
-    // 🔥 load REAL user from database
+    // load REAL user from database
     User user = userRepo.findByEmail(email)
             .orElseThrow(() -> new RuntimeException("User not found"));
 

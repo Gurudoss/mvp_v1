@@ -61,7 +61,7 @@ public class AuthController {
 
 
 
-    // 🔐 LOGIN
+    // LOGIN
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestBody LoginRequest request,
@@ -88,14 +88,14 @@ public class AuthController {
         }
 catch (RuntimeException ex) {
 
-        // 👇 THIS is the key fix
+        // THIS is the key fix
         return ResponseEntity
                 .status(401)
                 .body("Invalid email or password");
     }
     }
 
-    // 🔁 REFRESH (ROTATION)
+    // REFRESH (ROTATION)
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(
             @CookieValue(name = "refreshToken", required = false) String token,
@@ -111,7 +111,7 @@ catch (RuntimeException ex) {
             return ResponseEntity.status(401).build();
         }
 
-        // 🔥 ROTATE
+        // ROTATE
         refreshRepo.delete(rt);
 
         String newRefresh = jwtUtil.generateRefreshToken();
@@ -138,7 +138,7 @@ catch (RuntimeException ex) {
         return ResponseEntity.ok(new LoginResponse(newAccess, null));
     }
 
-    // 🚪 LOGOUT (NO 403 EVER)
+    // LOGOUT (NO 403 EVER)
     @PostMapping("/logout")
     public ResponseEntity<?> logout(
             @CookieValue(name = "refreshToken", required = false) String token,

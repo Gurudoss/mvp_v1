@@ -32,7 +32,7 @@ public class Donation {
     private String anonymousDonorName;
     private String anonymousDonorEmail;
 
-    // ✅ GETTERS / SETTERS
+    // GETTERS / SETTERS
 
     public Long getId() { return id; }
 

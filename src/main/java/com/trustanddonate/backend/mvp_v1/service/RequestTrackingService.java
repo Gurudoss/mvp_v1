@@ -26,7 +26,7 @@ public class RequestTrackingService {
         this.requestRepo = requestRepo;
     }
 
-    // 🔹 Track event (FINAL FIX)
+    // Track event (FINAL FIX)
     public void track(
             StudentRequest request,
             RequestStatus status,
@@ -43,7 +43,7 @@ public class RequestTrackingService {
         repo.save(t);
     }
 
-    // 🔹 Timeline
+    // Timeline
     public List<RequestTrackingResponse> getTracking(StudentRequest request) {
         return repo.findByRequestOrderByCreatedAtAsc(request)
                 .stream()

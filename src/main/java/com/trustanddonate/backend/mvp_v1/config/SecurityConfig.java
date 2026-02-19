@@ -32,7 +32,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
-    // 🔒 CORS Allowed Origins - Configurable via environment variable
+    // CORS Allowed Origins - Configurable via environment variable
     // Use comma-separated values for multiple origins (e.g., "http://localhost:5173,https://example.com")
     @Value("${cors.allowed-origins:http://localhost:5173}")
     private String corsAllowedOrigins;
@@ -45,17 +45,17 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
-            // 🔥 ENABLE CORS (SECURITY LEVEL)
+            // ENABLE CORS (SECURITY LEVEL)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-            // 🔥 DISABLE CSRF (JWT + API)
+            // DISABLE CSRF (JWT + API)
             .csrf(csrf -> csrf.disable())
 
-            // 🔥 STATELESS JWT
+            // STATELESS JWT
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-            // 🔐 AUTHORIZATION RULES
+            // AUTHORIZATION RULES
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // For H2 Console access
                 .requestMatchers("/auth/**").permitAll()
@@ -65,7 +65,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
 
-            // 🔥 JWT FILTER
+            // JWT FILTER
             .addFilterBefore(
                 jwtAuthFilter,
                 UsernamePasswordAuthenticationFilter.class
@@ -74,13 +74,13 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ✅ PASSWORD ENCODER
+    // PASSWORD ENCODER
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // ✅ AUTH MANAGER
+    // AUTH MANAGER
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config
@@ -88,12 +88,12 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    // ✅ CORS CONFIG (THIS IS CRITICAL)
+    // CORS CONFIG (THIS IS CRITICAL)
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // 🔒 Parse allowed origins from environment variable (comma-separated)
+        // Parse allowed origins from environment variable (comma-separated)
         List<String> allowedOrigins = Arrays.stream(corsAllowedOrigins.split(","))
                 .map(String::trim)
                 .toList();

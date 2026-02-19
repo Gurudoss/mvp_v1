@@ -15,7 +15,7 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        System.out.println("🔧 Checking database schema for missing columns...");
+        System.out.println("Checking database schema for missing columns...");
 
         // Fix 'student_requests' table
         ensureColumn("student_requests", "college_confirmed", "BOOLEAN DEFAULT FALSE");
@@ -36,7 +36,7 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("student_profiles", "college_upi_id", "VARCHAR(255)");
         ensureColumn("student_profiles", "college_bank_account_details", "VARCHAR(500)");
 
-        System.out.println("✅ Database schema check completed.");
+        System.out.println("Database schema check completed.");
     }
 
     private void ensureColumn(String table, String column, String definition) {
@@ -46,10 +46,10 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         } catch (Exception e) {
             // If select fails, assume column is missing and add it
             try {
-                System.out.println("   ➕ Adding missing column: " + table + "." + column);
+                System.out.println("   Adding missing column: " + table + "." + column);
                 jdbcTemplate.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
             } catch (Exception ex) {
-                System.err.println("   ❌ Failed to add column " + column + ": " + ex.getMessage());
+                System.err.println("   Failed to add column " + column + ": " + ex.getMessage());
             }
         }
     }

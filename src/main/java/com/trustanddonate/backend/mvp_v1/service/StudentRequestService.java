@@ -43,7 +43,7 @@ public StudentRequestService(
     // =========================
     public StudentRequest create(User student, CreateRequestDto dto) {
 
-    // 🔒 Check profile completed
+    // Check profile completed
     StudentProfile profile = profileRepo.findByUserId(student.getId())
             .orElseThrow(() ->
                     new RuntimeException("Please complete your profile before creating a request"));

@@ -37,7 +37,7 @@ public class StudentRequestMapper {
         dto.setCreatedAt(req.getCreatedAt());
         dto.setUrgency(UrgencyCalculator.calculate(req.getDeadline()));
 
-        // ⭐ documents for student
+        // documents for student
         dto.setDocuments(mapDocuments(req.getDocuments()));
         dto.setRejectionReason(req.getRejectionReason());
 
@@ -59,7 +59,7 @@ public class StudentRequestMapper {
         dto.setStatus(req.getStatus());
         dto.setUrgency(UrgencyCalculator.calculate(req.getDeadline()));
 
-        // ⭐ documents for donor
+        // documents for donor
       
 
         return dto;
@@ -81,7 +81,7 @@ public class StudentRequestMapper {
         dto.setRequestCreatedAt(req.getCreatedAt());
         dto.setUrgency(UrgencyCalculator.calculate(req.getDeadline()));
 
-        // ⭐ documents for admin
+        // documents for admin
         dto.setDocuments(mapDocuments(req.getDocuments()));
         dto.setRejectionReason(req.getRejectionReason());
 

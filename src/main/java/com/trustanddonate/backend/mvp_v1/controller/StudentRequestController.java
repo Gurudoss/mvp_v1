@@ -54,7 +54,7 @@ public class StudentRequestController {
             @RequestParam(value = "file", required = false) MultipartFile[] files
     ) throws Exception {
 
-        // ⭐ ALWAYS GET LOGGED IN USER THIS WAY
+        // ALWAYS GET LOGGED IN USER THIS WAY
         User student = currentUserService.getCurrentUser();
 
         // build DTO

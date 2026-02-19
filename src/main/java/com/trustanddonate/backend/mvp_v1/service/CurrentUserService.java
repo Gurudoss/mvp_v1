@@ -29,7 +29,7 @@ public class CurrentUserService {
 
         String email;
 
-        // 🔥 THIS IS THE IMPORTANT PART
+        // THIS IS THE IMPORTANT PART
         if (principal instanceof UserDetails userDetails) {
             email = userDetails.getUsername(); // THIS returns email
         } else {
