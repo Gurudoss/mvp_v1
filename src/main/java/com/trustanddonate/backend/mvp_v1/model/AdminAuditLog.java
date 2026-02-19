@@ -1,11 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,20 +14,43 @@ public class AdminAuditLog {
     private String actorEmail;
     private String action;
     private String target;
+    private LocalDateTime createdAt;
 
-    private LocalDateTime createdAt = LocalDateTime.now();
+    public AdminAuditLog() {
+        this.createdAt = LocalDateTime.now();
+    }
 
-    protected AdminAuditLog() {}
+    // getters & setters
 
-    public AdminAuditLog(String actorEmail, String action, String target) {
+    public Long getId() {
+        return id;
+    }
+
+    public String getActorEmail() {
+        return actorEmail;
+    }
+
+    public void setActorEmail(String actorEmail) {
         this.actorEmail = actorEmail;
+    }
+
+    public String getAction() {
+        return action;
+    }
+
+    public void setAction(String action) {
         this.action = action;
+    }
+
+    public String getTarget() {
+        return target;
+    }
+
+    public void setTarget(String target) {
         this.target = target;
     }
 
-    public Long getId() { return id; }
-    public String getActorEmail() { return actorEmail; }
-    public String getAction() { return action; }
-    public String getTarget() { return target; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 }

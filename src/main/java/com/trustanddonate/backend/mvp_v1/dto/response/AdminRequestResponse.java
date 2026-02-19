@@ -3,9 +3,12 @@ package com.trustanddonate.backend.mvp_v1.dto.response;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+
 
 import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
 import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
+import com.trustanddonate.backend.mvp_v1.dto.response.RequestDocumentResponse;
 
 public class AdminRequestResponse {
 
@@ -19,6 +22,9 @@ public class AdminRequestResponse {
     private LocalDate deadline;
     private LocalDateTime requestCreatedAt;
     private UrgencyLevel urgency;
+    private List<RequestDocumentResponse> documents;
+    private String rejectionReason;
+
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -49,4 +55,10 @@ public class AdminRequestResponse {
 
     public UrgencyLevel getUrgency() { return urgency; }
     public void setUrgency(UrgencyLevel urgency) { this.urgency = urgency; }
+
+    public List<RequestDocumentResponse> getDocuments() {return documents;}
+    public void setDocuments(List<RequestDocumentResponse> documents) {this.documents = documents;}
+
+    public String getRejectionReason() {return rejectionReason;}
+    public void setRejectionReason(String rejectionReason) {this.rejectionReason = rejectionReason;}
 }

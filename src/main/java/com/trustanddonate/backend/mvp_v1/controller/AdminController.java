@@ -1,13 +1,17 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
-import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
-import com.trustanddonate.backend.mvp_v1.service.AdminService;
-import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 import com.trustanddonate.backend.mvp_v1.dto.RejectRequestDto;
+import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
+import com.trustanddonate.backend.mvp_v1.model.Donation;
+import com.trustanddonate.backend.mvp_v1.model.User;
+import com.trustanddonate.backend.mvp_v1.service.AdminService;
+import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
+import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 
+import java.util.List;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,13 +21,19 @@ public class AdminController {
 
     private final AdminService adminService;
     private final RequestTrackingService trackingService;
+    private final CurrentUserService currentUserService;
 
-
-    public AdminController(AdminService adminService,RequestTrackingService trackingService) {
+    public AdminController(
+            AdminService adminService,
+            RequestTrackingService trackingService,
+            CurrentUserService currentUserService
+    ) {
         this.adminService = adminService;
         this.trackingService = trackingService;
+        this.currentUserService = currentUserService;
     }
 
+    // ALL REQUESTS
     @GetMapping("/requests")
     public ResponseEntity<?> allRequests() {
         return ResponseEntity.ok(
@@ -34,47 +44,70 @@ public class AdminController {
         );
     }
 
+    // SINGLE REQUEST
     @GetMapping("/request/{id}")
     public ResponseEntity<?> getRequestById(@PathVariable Long id) {
         return ResponseEntity.ok(
-            StudentRequestMapper.toAdmin(
-            adminService.getRequestById(id)
-        )
-    );
-}
-    @GetMapping("/request/{id}/tracking")
-@PreAuthorize("hasRole('ADMIN')")
-public ResponseEntity<?> adminTracking(@PathVariable Long id) {
-    var req = adminService.getRequestById(id);
-    return ResponseEntity.ok(trackingService.getTracking(req));
-}
-
-
-
-
-    @PostMapping("/verify/{id}")
-    public ResponseEntity<?> verify(
-            @PathVariable Long id,
-            Authentication authentication
-    ) {
-        return ResponseEntity.ok(
-                adminService.verifyRequest(id, authentication.getName())
+                StudentRequestMapper.toAdmin(
+                        adminService.getRequestById(id)
+                )
         );
     }
 
+    // TRACKING
+    @GetMapping("/request/{id}/tracking")
+    public ResponseEntity<?> adminTracking(@PathVariable Long id) {
+        var req = adminService.getRequestById(id);
+        return ResponseEntity.ok(trackingService.getTracking(req));
+    }
+
+    // VERIFY
+    @PostMapping("/verify/{id}")
+    public ResponseEntity<?> verify(@PathVariable Long id) {
+        User admin = currentUserService.getCurrentUser();
+        adminService.verifyRequest(id, admin);
+        return ResponseEntity.ok().build();
+    }
+
+    // REJECT (WITH REASON)
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(
             @PathVariable Long id,
-            @RequestBody RejectRequestDto dto,
-            Authentication authentication
+            @RequestBody RejectRequestDto dto
     ) {
-        return ResponseEntity.ok(
-                adminService.rejectRequest(id, dto.getReason(), authentication.getName())
-        );
+        User admin = currentUserService.getCurrentUser();
+        adminService.rejectRequest(id, admin, dto.getReason());
+        return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/audit-logs")
-    public ResponseEntity<?> auditLogs() {
-        return ResponseEntity.ok(adminService.getAuditLogs());
+    // STEP 6: Get unverified donations
+    @GetMapping("/donations/unverified")
+    public ResponseEntity<List<Donation>> getUnverifiedDonations() {
+        // Note: You might want a DTO here to avoid exposing the full Donation model
+        return ResponseEntity.ok(adminService.getUnverifiedDonations());
+    }
+
+    // STEP 4 & 6: Verify a donation
+    @PostMapping("/donations/{donationId}/verify")
+    public ResponseEntity<?> verifyDonation(@PathVariable Long donationId) {
+        User admin = currentUserService.getCurrentUser();
+        adminService.verifyDonation(donationId, admin);
+        return ResponseEntity.ok(Map.of("message", "Donation verified successfully."));
+    }
+
+    // STEP 6: Mark transfer as completed
+    @PostMapping("/request/{requestId}/transfer-complete")
+    public ResponseEntity<?> markTransferCompleted(@PathVariable Long requestId) {
+        User admin = currentUserService.getCurrentUser();
+        adminService.markTransferCompleted(requestId, admin);
+        return ResponseEntity.ok(Map.of("message", "Transfer marked as completed."));
+    }
+
+    // STEP 6: Post a public update
+    @PostMapping("/request/{requestId}/update")
+    public ResponseEntity<?> postPublicUpdate(@PathVariable Long requestId, @RequestBody Map<String, String> payload) {
+        User admin = currentUserService.getCurrentUser();
+        adminService.postPublicUpdate(requestId, admin, payload.get("message"));
+        return ResponseEntity.ok(Map.of("message", "Public update posted."));
     }
 }

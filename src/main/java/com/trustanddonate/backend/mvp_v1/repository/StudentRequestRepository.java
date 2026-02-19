@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.List; 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 
 public interface StudentRequestRepository
         extends JpaRepository<StudentRequest, Long> {
@@ -20,4 +23,21 @@ public interface StudentRequestRepository
 
     // Donor views only VERIFIED
     Optional<StudentRequest> findByIdAndStatus(Long id, RequestStatus status);
+    @Query("""
+SELECT r FROM StudentRequest r
+LEFT JOIN FETCH r.documents
+WHERE r.student = :student
+""")
+List<StudentRequest> findByStudentWithDocuments(@Param("student") User student);
+
+@Query("""
+SELECT r FROM StudentRequest r
+LEFT JOIN FETCH r.documents
+WHERE r.id = :id AND r.student = :student
+""")
+Optional<StudentRequest> findByIdAndStudentWithDocuments(@Param("id") Long id,
+                                                         @Param("student") User student);
+
+
+
 }

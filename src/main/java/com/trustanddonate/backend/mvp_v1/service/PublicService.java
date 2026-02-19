@@ -1,0 +1,116 @@
+package com.trustanddonate.backend.mvp_v1.service;
+
+import com.trustanddonate.backend.mvp_v1.dto.response.PublicRequestResponse;
+import com.trustanddonate.backend.mvp_v1.dto.response.VerificationBadgeResponse;
+import com.trustanddonate.backend.mvp_v1.model.*;
+import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
+import com.trustanddonate.backend.mvp_v1.repository.StudentProfileRepository;
+import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
+import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.math.BigDecimal;
+
+@Service
+public class PublicService {
+
+    private final StudentRequestRepository requestRepo;
+    private final StudentProfileRepository profileRepo;
+    private final DonationRepository donationRepo;
+    private final FileStorageService fileStorageService;
+
+    @Value("${app.base-url:http://localhost:8080}")
+    private String baseUrl;
+
+    public PublicService(StudentRequestRepository requestRepo, StudentProfileRepository profileRepo, DonationRepository donationRepo, FileStorageService fileStorageService) {
+        this.requestRepo = requestRepo;
+        this.profileRepo = profileRepo;
+        this.donationRepo = donationRepo;
+        this.fileStorageService = fileStorageService;
+    }
+
+    /**
+     * STEP 1 & 2: Gets a verified request for public viewing.
+     */
+    public PublicRequestResponse getPublicRequest(Long id) {
+        // Only show VERIFIED or later-stage requests publicly
+        StudentRequest request = requestRepo.findById(id)
+                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED)
+                .orElseThrow(() -> new RuntimeException("Request not found or not available for public view"));
+
+        StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())
+                .orElseThrow(() -> new RuntimeException("Student profile not found for this request"));
+
+        PublicRequestResponse response = new PublicRequestResponse();
+
+        // Format a user-friendly ID
+        response.setRequestIdString("REQ-" + (request.getId() + 1000));
+
+        // Show first name only for privacy
+        String[] nameParts = profile.getFullName().split(" ");
+        response.setStudentFirstName(nameParts[0]);
+
+        response.setCollegeName(profile.getCollegeName());
+        response.setCourse(profile.getCourse());
+        response.setAmountRequested(request.getAmountRequested());
+        response.setFundedAmount(request.getFundedAmount());
+        response.setPurpose(request.getPurpose());
+        response.setStatus(request.getStatus().name());
+
+        // STEP 2: Add verification badges
+        VerificationBadgeResponse badges = new VerificationBadgeResponse();
+        badges.setCollegeConfirmed(request.isCollegeConfirmed());
+        badges.setFeeDemandLetterVerified(request.isFeeDemandLetterVerified());
+        badges.setIdentityChecked(request.isIdentityChecked());
+        badges.setGuardianContacted(request.isGuardianContacted());
+        response.setBadges(badges);
+
+        // STEP 5: Show completion proof to close the trust loop
+        if (request.getStatus() == RequestStatus.COMPLETED) {
+            response.setCompletionThankYouMessage(request.getCompletionThankYouMessage());
+            if (request.getCompletionFeeReceiptPath() != null) {
+                response.setCompletionFeeReceiptUrl(baseUrl + "/files/" + request.getCompletionFeeReceiptPath());
+            }
+            if (request.getCompletionProofPath() != null) {
+                response.setCompletionProofUrl(baseUrl + "/files/" + request.getCompletionProofPath());
+            }
+        }
+
+        return response;
+    }
+
+    /**
+     * STEP 3: Handles anonymous donation with screenshot upload (Concierge MVP).
+     */
+    public void submitDonation(Long requestId, BigDecimal amount, MultipartFile screenshot, String donorName, String donorEmail) throws Exception {
+        StudentRequest req = requestRepo.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Request not found"));
+
+        // Donors can only fund requests that are VERIFIED
+        RequestStateGuard.ensureCanFund(req.getStatus());
+
+        String screenshotPath = fileStorageService.saveFile(screenshot);
+
+        Donation donation = new Donation();
+        donation.setRequest(req);
+        donation.setAmount(amount);
+        donation.setPaymentScreenshotPath(screenshotPath);
+        donation.setAnonymousDonorName(donorName);
+        donation.setAnonymousDonorEmail(donorEmail);
+        donation.setVerified(false); // Awaiting admin verification
+
+        donationRepo.save(donation);
+
+        // IMPORTANT: The funded amount is NOT updated here.
+        // It will be updated in Step 4 when the admin verifies the payment.
+    }
+
+    public long parseRequestId(String requestIdString) {
+        if (!requestIdString.startsWith("REQ-") || requestIdString.length() <= 4) {
+            throw new IllegalArgumentException("Invalid request ID format. Expected REQ-1234.");
+        }
+        return Long.parseLong(requestIdString.substring(4)) - 1000;
+    }
+}

@@ -13,6 +13,7 @@ public class Donation {
     private Long id;
 
     @ManyToOne
+    @JoinColumn(name = "donor_id", nullable = true) // Allow null for anonymous donors
     private User donor;
 
     @ManyToOne
@@ -22,6 +23,14 @@ public class Donation {
     private BigDecimal amount;
 
     private LocalDateTime donatedAt = LocalDateTime.now();
+
+    // STEP 3: Concierge MVP fields
+    private String paymentScreenshotPath;
+
+    private boolean verified = false;
+
+    private String anonymousDonorName;
+    private String anonymousDonorEmail;
 
     // ✅ GETTERS / SETTERS
 
@@ -37,4 +46,19 @@ public class Donation {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
 
     public LocalDateTime getDonatedAt() { return donatedAt; }
+
+    public String getPaymentScreenshotPath() { return paymentScreenshotPath; }
+    public void setPaymentScreenshotPath(String paymentScreenshotPath) { this.paymentScreenshotPath = paymentScreenshotPath; }
+
+    public boolean isVerified() { return verified; }
+    public void setVerified(boolean verified) { this.verified = verified; }
+
+    public String getAnonymousDonorName() { return anonymousDonorName; }
+    public void setAnonymousDonorName(String anonymousDonorName) { this.anonymousDonorName = anonymousDonorName; }
+
+    public String getAnonymousDonorEmail() { return anonymousDonorEmail; }
+    public void setAnonymousDonorEmail(String anonymousDonorEmail) { this.anonymousDonorEmail = anonymousDonorEmail; }
+
+
+
 }

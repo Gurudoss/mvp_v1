@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "student_requests")
@@ -34,6 +37,38 @@ public class StudentRequest {
     private LocalDateTime createdAt = LocalDateTime.now();
     @Column(length = 500)
     private String rejectionReason;
+
+    private LocalDateTime verifiedAt;
+    private String verifiedBy;
+    private boolean disbursed;
+    private String paymentProof;
+    private LocalDateTime disbursedAt;
+
+    // STEP 5: Student Completion Proof
+    private String completionFeeReceiptPath;
+    private String completionProofPath;
+    @Column(length = 1000)
+    private String completionThankYouMessage;
+
+    // STEP 2: Verification Badge System
+    private boolean collegeConfirmed;
+    private boolean feeDemandLetterVerified;
+    private boolean identityChecked;
+    private boolean guardianContacted;
+
+    @Enumerated(EnumType.STRING)
+@Column(nullable = false)
+private UrgencyLevel urgency;
+@OneToMany(mappedBy = "request", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+private java.util.List<RequestDocument> documents = new java.util.ArrayList<>();
+
+@OneToMany(mappedBy = "request", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+@JsonIgnore
+private java.util.List<RequestTracking> tracking;
+
+
+
+
 
 
 
@@ -68,8 +103,49 @@ public class StudentRequest {
     public String getRejectionReason() { return rejectionReason; }
     public void setRejectionReason(String rejectionReason) {this.rejectionReason = rejectionReason;}
 
+    public LocalDateTime getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(LocalDateTime verifiedAt) { this.verifiedAt = verifiedAt; }
 
+    public String getVerifiedBy() { return verifiedBy; }
+    public void setVerifiedBy(String verifiedBy) { this.verifiedBy = verifiedBy;   }
+
+    public boolean isDisbursed() { return disbursed; }
+    public void setDisbursed(boolean disbursed) { this.disbursed = disbursed; }
+
+    public String getPaymentProof() { return paymentProof; }
+    public void setPaymentProof(String paymentProof) { this.paymentProof = paymentProof; }
+
+    public LocalDateTime getDisbursedAt() { return disbursedAt; }
+    public void setDisbursedAt(LocalDateTime disbursedAt) { this.disbursedAt = disbursedAt; }
     
+    public UrgencyLevel getUrgency() { return urgency; }
+    public void setUrgency(UrgencyLevel urgency) { this.urgency = urgency; }
+    public java.util.List<RequestDocument> getDocuments() {return documents;}
+    public void setDocuments(java.util.List<RequestDocument> dcuments) {this.documents = documents;}
+    public List<RequestTracking> getTracking() { return tracking; }
+    public void setTracking(List<RequestTracking> tracking) { this.tracking = tracking; }
+
+    public String getCompletionFeeReceiptPath() { return completionFeeReceiptPath; }
+    public void setCompletionFeeReceiptPath(String completionFeeReceiptPath) { this.completionFeeReceiptPath = completionFeeReceiptPath; }
+
+    public String getCompletionProofPath() { return completionProofPath; }
+    public void setCompletionProofPath(String completionProofPath) { this.completionProofPath = completionProofPath; }
+
+    public String getCompletionThankYouMessage() { return completionThankYouMessage; }
+    public void setCompletionThankYouMessage(String completionThankYouMessage) { this.completionThankYouMessage = completionThankYouMessage; }
+
+    public boolean isCollegeConfirmed() { return collegeConfirmed; }
+    public void setCollegeConfirmed(boolean collegeConfirmed) { this.collegeConfirmed = collegeConfirmed; }
+
+    public boolean isFeeDemandLetterVerified() { return feeDemandLetterVerified; }
+    public void setFeeDemandLetterVerified(boolean feeDemandLetterVerified) { this.feeDemandLetterVerified = feeDemandLetterVerified; }
+
+    public boolean isIdentityChecked() { return identityChecked; }
+    public void setIdentityChecked(boolean identityChecked) { this.identityChecked = identityChecked; }
+
+    public boolean isGuardianContacted() { return guardianContacted; }
+    public void setGuardianContacted(boolean guardianContacted) { this.guardianContacted = guardianContacted; }
+
 
 
 }

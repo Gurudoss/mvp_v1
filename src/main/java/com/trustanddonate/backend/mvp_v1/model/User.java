@@ -26,6 +26,16 @@ public class User {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Lock system fields
+    @Column(columnDefinition = "BOOLEAN DEFAULT false")
+    private boolean accountLocked = false;
+
+    @Column(columnDefinition = "INTEGER DEFAULT 0")
+    private int failedLoginAttempts = 0;
+
+    @Column(columnDefinition = "TIMESTAMP")
+    private LocalDateTime lockUntil;
+
     // getters & setters
     public Long getId() { return id; }
 
@@ -42,4 +52,14 @@ public class User {
     public void setRole(Role role) { this.role = role; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
+
+    // Lock system getters & setters
+    public boolean isAccountLocked() { return accountLocked; }
+    public void setAccountLocked(boolean accountLocked) { this.accountLocked = accountLocked; }
+
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
+
+    public LocalDateTime getLockUntil() { return lockUntil; }
+    public void setLockUntil(LocalDateTime lockUntil) { this.lockUntil = lockUntil; }
 }

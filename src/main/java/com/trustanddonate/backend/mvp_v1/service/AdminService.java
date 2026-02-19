@@ -1,132 +1,203 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
-import com.trustanddonate.backend.mvp_v1.model.User;
-import com.trustanddonate.backend.mvp_v1.model.AdminAuditLog;
+import com.trustanddonate.backend.mvp_v1.model.*;
+import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
+import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
+import com.trustanddonate.backend.mvp_v1.dto.response.RequestDocumentResponse;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
-import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
-import com.trustanddonate.backend.mvp_v1.service.priority.UrgencyCalculator;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class AdminService {
 
+    @Value("${app.base-url:http://localhost:8080}")
+    private String baseUrl;
     private final StudentRequestRepository requestRepo;
     private final UserRepository userRepo;
     private final AuditLogService auditLogService;
     private final RequestTrackingService trackingService;
+    private final RequestDocumentRepository documentRepo;
+    private final DonationRepository donationRepo;
 
-    public AdminService(StudentRequestRepository requestRepo,
-                        UserRepository userRepo,
-                        AuditLogService auditLogService,
-                        RequestTrackingService trackingService) {
+    public AdminService(
+            StudentRequestRepository requestRepo,
+            UserRepository userRepo,
+            AuditLogService auditLogService,
+            RequestTrackingService trackingService,
+            RequestDocumentRepository documentRepo,
+            DonationRepository donationRepo
+    ) {
         this.requestRepo = requestRepo;
         this.userRepo = userRepo;
         this.auditLogService = auditLogService;
         this.trackingService = trackingService;
+        this.documentRepo = documentRepo;
+        this.donationRepo = donationRepo;
     }
 
-    // =========================
-    // GET ALL REQUESTS
-    // =========================
     public List<StudentRequest> getAllRequests() {
         return requestRepo.findAll();
     }
 
-    // =========================
-    // GET REQUEST BY ID
-    // =========================
     public StudentRequest getRequestById(Long id) {
         return requestRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
     }
 
-    // =========================
-    // VERIFY REQUEST
-    // =========================
-    public StudentRequest verifyRequest(Long requestId, String adminEmail) {
+    public List<RequestDocumentResponse> getRequestDocuments(Long requestId) {
+        var docs = documentRepo.findByRequestId(requestId);
 
-        // ensure admin exists
-        User admin = userRepo.findByEmail(adminEmail)
-                .orElseThrow(() -> new RuntimeException("Admin not found"));
+        return docs.stream()
+                .map(d -> new RequestDocumentResponse(
+                        d.getId(),
+                        d.getFileName(),
+                        baseUrl + "/files/" + d.getFilePath()
+                ))
+                .toList();
+    }
 
-        // load request
+    public StudentRequest verifyRequest(Long requestId, User admin) {
+
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // state rule
         RequestStateGuard.ensureCanVerify(req.getStatus());
 
-        // update status
+        if (documentRepo.findByRequestId(req.getId()).isEmpty()) {
+            throw new RuntimeException("Cannot verify request without documents");
+        }
+
         req.setStatus(RequestStatus.VERIFIED);
+        req.setVerifiedBy(admin.getEmail());  // FIXED: Use getEmail() to get String
+        req.setVerifiedAt(LocalDateTime.now());
 
+        // STEP 2: Set all verification badges to true upon admin verification
+        req.setCollegeConfirmed(true);
+        req.setFeeDemandLetterVerified(true);
+        req.setIdentityChecked(true);
+        req.setGuardianContacted(true);
 
-        // save
         StudentRequest saved = requestRepo.save(req);
 
-        // audit log
-        auditLogService.log(adminEmail, "VERIFY_REQUEST", "Request ID: " + requestId);
+        // Log with email string
+        auditLogService.log(admin.getEmail(), "VERIFY_REQUEST", "Request ID: " + requestId);
 
-        // tracking timeline
-        trackingService.track(
-                saved,
-                RequestStatus.VERIFIED,
-                "ADMIN",
-                "Request verified by admin"
-        );
+        trackingService.track(saved, RequestStatus.VERIFIED, "ADMIN", "Request verified by admin");
 
         return saved;
     }
 
-    // =========================
-    // REJECT REQUEST
-    // =========================
-    public StudentRequest rejectRequest(Long requestId, String reason, String adminEmail) {
+    public void rejectRequest(Long requestId, User admin, String reason) {
 
-        // ensure admin exists
-        User admin = userRepo.findByEmail(adminEmail)
-                .orElseThrow(() -> new RuntimeException("Admin not found"));
-
-        // load request
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // state rule
-        RequestStateGuard.ensureCanReject(req.getStatus());
+        RequestStateGuard.ensureCanVerify(req.getStatus());
 
-        // update status
         req.setStatus(RequestStatus.REJECTED);
-
-        // store rejection reason (IMPORTANT for transparency)
         req.setRejectionReason(reason);
+        req.setVerifiedBy(admin.getEmail());  // FIXED: Use getEmail() to get String
+        req.setVerifiedAt(LocalDateTime.now());
 
-        // save
+        requestRepo.save(req);
+
+        // Log with email string
+        auditLogService.log(admin.getEmail(), "REJECT_REQUEST", "Request ID: " + requestId);
+
+        trackingService.track(req, RequestStatus.REJECTED, "ADMIN", "Request rejected: " + reason);
+    }
+
+    public List<AdminAuditLog> getAuditLogs() {
+        return auditLogService.getAllLogs();
+    }
+
+    // STEP 6: Admin Dashboard Upgrade
+    public List<Donation> getUnverifiedDonations() {
+        return donationRepo.findByVerified(false);
+    }
+
+    // STEP 4 & 6: Admin confirms a donation payment
+    @Transactional
+    public void verifyDonation(Long donationId, User admin) {
+        Donation donation = donationRepo.findById(donationId)
+                .orElseThrow(() -> new RuntimeException("Donation not found"));
+
+        if (donation.isVerified()) {
+            throw new IllegalStateException("Donation already verified");
+        }
+
+        donation.setVerified(true);
+
+        StudentRequest req = donation.getRequest();
+
+        // Update funded amount
+        BigDecimal newTotal = req.getFundedAmount().add(donation.getAmount());
+
+        if (newTotal.compareTo(req.getAmountRequested()) > 0) {
+            // For now, we log and proceed. A real system would need a refund/allocation process.
+            System.out.println("WARN: Over-funding on request ID: " + req.getId());
+        }
+
+        req.setFundedAmount(newTotal);
+
+        // Check if fully funded
+        if (newTotal.compareTo(req.getAmountRequested()) >= 0) {
+            req.setStatus(RequestStatus.FUNDED);
+        }
+
+        donationRepo.save(donation);
+        StudentRequest savedReq = requestRepo.save(req);
+
+        // STEP 4: Donor Confirmation & Transparency
+        trackingService.track(savedReq, savedReq.getStatus(), "ADMIN", "Payment received: ₹" + donation.getAmount() + " (Verified by " + admin.getEmail() + ")");
+
+        if (savedReq.getStatus() == RequestStatus.FUNDED) {
+            trackingService.track(savedReq, RequestStatus.FUNDED, "SYSTEM", "Request fully funded!");
+        }
+    }
+
+    // STEP 6: Admin marks funds as transferred to the student
+    @Transactional
+    public StudentRequest markTransferCompleted(Long requestId, User admin) {
+        StudentRequest req = requestRepo.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Request not found"));
+
+        // Assuming a guard method exists: RequestStateGuard.ensureCanDisburse(req.getStatus());
+        if (req.getStatus() != RequestStatus.FUNDED) {
+            throw new IllegalStateException("Request must be fully funded before disbursing.");
+        }
+
+        req.setStatus(RequestStatus.DISBURSED);
+        req.setDisbursed(true);
+        req.setDisbursedAt(LocalDateTime.now());
+
         StudentRequest saved = requestRepo.save(req);
 
-        // audit log
-        auditLogService.log(adminEmail, "REJECT_REQUEST", "Request ID: " + requestId);
-
-        // tracking timeline
-        trackingService.track(
-                saved,
-                RequestStatus.REJECTED,
-                "ADMIN",
-                "Rejected: " + reason
-        );
+        // STEP 4: Donor Confirmation & Transparency
+        trackingService.track(saved, RequestStatus.DISBURSED, "ADMIN", "Funds transferred to student.");
 
         return saved;
     }
 
-    // =========================
-    // AUDIT LOGS
-    // =========================
-    public List<AdminAuditLog> getAuditLogs() {
-        return auditLogService.getAllLogs();
+    // STEP 6: Admin posts a public update to the request timeline
+    public void postPublicUpdate(Long requestId, User admin, String message) {
+        StudentRequest req = requestRepo.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Request not found"));
+
+        trackingService.track(
+                req,
+                req.getStatus(),
+                "ADMIN",
+                message
+        );
     }
 }

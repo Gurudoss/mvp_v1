@@ -7,6 +7,7 @@ public enum RequestStatus {
     CREATED,
     VERIFIED,
     FUNDED,
-    PAID,
+    DISBURSED, // Money transferred to student
+    COMPLETED, // Student has uploaded proof of completion
     REJECTED
 }

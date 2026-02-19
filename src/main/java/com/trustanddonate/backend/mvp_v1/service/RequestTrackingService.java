@@ -1,12 +1,15 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
-import com.trustanddonate.backend.mvp_v1.model.*;
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+import com.trustanddonate.backend.mvp_v1.model.RequestTracking;
+import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.repository.RequestTrackingRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.dto.response.RequestTrackingResponse;
 
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -23,22 +26,24 @@ public class RequestTrackingService {
         this.requestRepo = requestRepo;
     }
 
-    // 🔹 Track an event
+    // 🔹 Track event (FINAL FIX)
     public void track(
             StudentRequest request,
             RequestStatus status,
-            String actor,
+            String actorRole,
             String message
     ) {
         RequestTracking t = new RequestTracking();
         t.setRequest(request);
         t.setStatus(status);
-        t.setActorRole(actor);
+        t.setActorRole(actorRole);
         t.setMessage(message);
+        t.setCreatedAt(LocalDateTime.now());
+
         repo.save(t);
     }
 
-    // 🔹 Get tracking by request (used internally)
+    // 🔹 Timeline
     public List<RequestTrackingResponse> getTracking(StudentRequest request) {
         return repo.findByRequestOrderByCreatedAtAsc(request)
                 .stream()
@@ -53,11 +58,9 @@ public class RequestTrackingService {
                 .toList();
     }
 
-    // 🔹 Get timeline by request ID (API use)
     public List<RequestTrackingResponse> getTimeline(Long requestId) {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
-
         return getTracking(req);
     }
 }

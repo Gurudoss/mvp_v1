@@ -16,7 +16,13 @@ public class AuditLogService {
     }
 
     public void log(String actorEmail, String action, String target) {
-        repo.save(new AdminAuditLog(actorEmail, action, target));
+
+        AdminAuditLog log = new AdminAuditLog();
+        log.setActorEmail(actorEmail);
+        log.setAction(action);
+        log.setTarget(target);
+
+        repo.save(log);
     }
 
     public List<AdminAuditLog> getAllLogs() {

@@ -2,8 +2,10 @@ package com.trustanddonate.backend.mvp_v1.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.PostConstruct;
 import java.security.Key;
 import java.util.Date;
 import java.util.UUID;
@@ -11,13 +13,19 @@ import java.util.UUID;
 @Component
 public class JwtUtil {
 
-    private static final String SECRET =
-            "THIS_IS_A_256_BIT_SECRET_KEY_FOR_JWT_TRUST_AND_DONATE";
+    // 🔐 SECRET FROM ENVIRONMENT VARIABLE (WITH FALLBACK FOR DEV ONLY)
+    @Value("${jwt.secret:THIS_IS_A_256_BIT_SECRET_KEY_FOR_JWT_TRUST_AND_DONATE}")
+    private String secretString;
 
     private static final long ACCESS_EXP = 1000 * 60 * 15; // 15 min
     private static final long REFRESH_EXP = 1000 * 60 * 60 * 24 * 7; // 7 days
 
-    private final Key key = Keys.hmacShaKeyFor(SECRET.getBytes());
+    private Key key;
+
+    @PostConstruct
+    public void init() {
+        this.key = Keys.hmacShaKeyFor(secretString.getBytes());
+    }
 
     // 🔐 ACCESS TOKEN
     public String generateAccessToken(String email, String role) {
