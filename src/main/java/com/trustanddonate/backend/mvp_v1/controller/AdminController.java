@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.RejectRequestDto;
+import com.trustanddonate.backend.mvp_v1.dto.response.AdminDonationResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.Donation;
 import com.trustanddonate.backend.mvp_v1.model.User;
@@ -82,8 +83,7 @@ public class AdminController {
 
     // STEP 6: Get unverified donations
     @GetMapping("/donations/unverified")
-    public ResponseEntity<List<Donation>> getUnverifiedDonations() {
-        // Note: You might want a DTO here to avoid exposing the full Donation model
+    public ResponseEntity<List<AdminDonationResponse>> getUnverifiedDonations() {
         return ResponseEntity.ok(adminService.getUnverifiedDonations());
     }
 

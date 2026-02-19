@@ -1,5 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
+import com.trustanddonate.backend.mvp_v1.dto.response.AdminDonationResponse;
+import com.trustanddonate.backend.mvp_v1.mapper.DonationMapper;
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
@@ -121,8 +123,10 @@ public class AdminService {
     }
 
     // STEP 6: Admin Dashboard Upgrade
-    public List<Donation> getUnverifiedDonations() {
-        return donationRepo.findByVerified(false);
+    public List<AdminDonationResponse> getUnverifiedDonations() {
+        return donationRepo.findByVerified(false).stream()
+                .map(donation -> DonationMapper.toAdminDonationResponse(donation, baseUrl))
+                .toList();
     }
 
     // STEP 4 & 6: Admin confirms a donation payment

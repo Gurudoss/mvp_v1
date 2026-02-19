@@ -24,6 +24,10 @@ public class PublicService {
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
 
+    // Security: Simple XOR key to obfuscate sequential database IDs
+    private static final long ID_OBFUSCATION_KEY = 92837465L;
+    private static final int RADIX = 36;
+
     public PublicService(StudentRequestRepository requestRepo, StudentProfileRepository profileRepo, DonationRepository donationRepo, FileStorageService fileStorageService) {
         this.requestRepo = requestRepo;
         this.profileRepo = profileRepo;
@@ -46,7 +50,8 @@ public class PublicService {
         PublicRequestResponse response = new PublicRequestResponse();
 
         // Format a user-friendly ID
-        response.setRequestIdString("REQ-" + (request.getId() + 1000));
+        String obfuscatedId = Long.toString(request.getId() ^ ID_OBFUSCATION_KEY, RADIX).toUpperCase();
+        response.setRequestIdString("REQ-" + obfuscatedId);
 
         // Show first name only for privacy
         String[] nameParts = profile.getFullName().split(" ");
@@ -111,6 +116,11 @@ public class PublicService {
         if (!requestIdString.startsWith("REQ-") || requestIdString.length() <= 4) {
             throw new IllegalArgumentException("Invalid request ID format. Expected REQ-1234.");
         }
-        return Long.parseLong(requestIdString.substring(4)) - 1000;
+        try {
+            String hexPart = requestIdString.substring(4);
+            return Long.parseLong(hexPart, RADIX) ^ ID_OBFUSCATION_KEY;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid request ID format.");
+        }
     }
 }
