@@ -84,20 +84,22 @@ public class DonorService {
         donation.setAmount(amount);
         donationRepo.save(donation);
 
-// SAVE REQUEST FIRST
-StudentRequest saved = requestRepo.save(req);
+        // SAVE REQUEST FIRST
+        StudentRequest saved = requestRepo.save(req);
 
-// TRACK BEFORE RETURN
-trackingService.track(
-        saved,
-        saved.getStatus(),
-        "DONOR",
-        "Donation received: ₹" + amount
-);
+        // TRACK BEFORE RETURN
+        trackingService.track(
+                saved,
+                saved.getStatus(),
+                "DONOR",
+                "Donation received: ₹" + amount
+        );
 
-// RETURN LAST
-return saved;
+        if (saved.getStatus() == RequestStatus.FUNDED) {
+            trackingService.track(saved, RequestStatus.FUNDED, "SYSTEM", "Request fully funded!");
+        }
 
-
+        // RETURN LAST
+        return saved;
     }
 }

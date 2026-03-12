@@ -22,9 +22,10 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("student_requests", "fee_demand_letter_verified", "BOOLEAN DEFAULT FALSE");
         ensureColumn("student_requests", "identity_checked", "BOOLEAN DEFAULT FALSE");
         ensureColumn("student_requests", "guardian_contacted", "BOOLEAN DEFAULT FALSE");
-        ensureColumn("student_requests", "completion_fee_receipt_path", "VARCHAR(255)");
-        ensureColumn("student_requests", "completion_proof_path", "VARCHAR(255)");
+        ensureColumn("student_requests", "fee_receipt_path", "VARCHAR(500)");
+        ensureColumn("student_requests", "receipt_uploaded_by", "VARCHAR(255)");
         ensureColumn("student_requests", "completion_thank_you_message", "VARCHAR(1000)");
+        ensureColumn("student_requests", "completed_at", "TIMESTAMP");
 
         // Fix 'donations' table
         ensureColumn("donations", "payment_screenshot_path", "VARCHAR(255)");

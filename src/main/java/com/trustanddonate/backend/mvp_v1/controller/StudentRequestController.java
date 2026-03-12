@@ -6,6 +6,7 @@ import com.trustanddonate.backend.mvp_v1.model.RequestDocument;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
+import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.FileStorageService;
 import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
@@ -13,6 +14,7 @@ import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,7 +23,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/student")
+@RequestMapping("/student/request")
 @PreAuthorize("hasRole('STUDENT')")
 public class StudentRequestController {
 
@@ -30,23 +32,26 @@ public class StudentRequestController {
     private final FileStorageService fileStorageService;
     private final RequestTrackingService trackingService;
     private final CurrentUserService currentUserService;
+    private final UserRepository userRepo;
 
     public StudentRequestController(
             StudentRequestService service,
             RequestDocumentRepository documentRepo,
             FileStorageService fileStorageService,
             RequestTrackingService trackingService,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            UserRepository userRepo
     ) {
         this.service = service;
         this.documentRepo = documentRepo;
         this.fileStorageService = fileStorageService;
         this.trackingService = trackingService;
         this.currentUserService = currentUserService;
+        this.userRepo = userRepo;
     }
 
     // ================= CREATE REQUEST + DOCUMENTS =================
-    @PostMapping(value = "/request", consumes = "multipart/form-data")
+    @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<?> createRequest(
             @RequestParam("amountRequested") BigDecimal amountRequested,
             @RequestParam("purpose") String purpose,
@@ -54,19 +59,15 @@ public class StudentRequestController {
             @RequestParam(value = "file", required = false) MultipartFile[] files
     ) throws Exception {
 
-        // ALWAYS GET LOGGED IN USER THIS WAY
         User student = currentUserService.getCurrentUser();
 
-        // build DTO
         CreateRequestDto dto = new CreateRequestDto();
         dto.setAmountRequested(amountRequested);
         dto.setPurpose(purpose);
         dto.setDeadline(LocalDate.parse(deadline));
 
-        // 1️⃣ create request
         StudentRequest request = service.create(student, dto);
 
-        // 2️⃣ save uploaded documents
         if (files != null && files.length > 0) {
             for (MultipartFile file : files) {
 
@@ -86,50 +87,76 @@ public class StudentRequestController {
     }
 
     // ================= MY REQUESTS =================
-    @GetMapping("/requests")
-public ResponseEntity<?> myRequests() {
+    @GetMapping
+    public ResponseEntity<?> myRequests() {
 
-    User student = currentUserService.getCurrentUser();
-
-    return ResponseEntity.ok(
-            service.getMyRequests(student)
-                    .stream()
-                    .map(StudentRequestMapper::toStudent)
-                    .toList()
-    );
-}
-
-
-    // ================= SINGLE REQUEST =================
-    @GetMapping("/request/{id}")
-public ResponseEntity<?> myRequest(@PathVariable Long id) {
-
-    User student = currentUserService.getCurrentUser();
-
-    StudentRequest req = service.getMyRequestById(id, student);
-
-    return ResponseEntity.ok(StudentRequestMapper.toStudent(req));
-}
-
-
-    // ================= TRACKING =================
-    @GetMapping("/request/{id}/tracking")
-    public ResponseEntity<?> myTracking(@PathVariable Long id) {
         User student = currentUserService.getCurrentUser();
-        StudentRequest req = service.getMyRequestById(id, student);
-        return ResponseEntity.ok(trackingService.getTracking(req));
+
+        return ResponseEntity.ok(
+                service.getMyRequests(student)
+                        .stream()
+                        .map(StudentRequestMapper::toStudent)
+                        .toList()
+        );
     }
 
-    // STEP 5: Submit completion proof
-    @PostMapping(value = "/request/{requestId}/complete", consumes = "multipart/form-data")
-    public ResponseEntity<?> submitCompletionProof(
-            @PathVariable Long requestId,
-            @RequestParam("thankYouMessage") String thankYouMessage,
-            @RequestParam(value = "feeReceipt", required = false) MultipartFile feeReceipt,
-            @RequestParam(value = "admissionProof", required = false) MultipartFile admissionProof
-    ) throws Exception {
+    // ================= SINGLE REQUEST =================
+    @GetMapping("/{id}")
+    public ResponseEntity<?> myRequest(@PathVariable Long id) {
+
         User student = currentUserService.getCurrentUser();
-        service.submitCompletionProof(requestId, student, thankYouMessage, feeReceipt, admissionProof);
-        return ResponseEntity.ok(Map.of("message", "Completion proof submitted successfully."));
+
+        StudentRequest req = service.getMyRequestById(id, student);
+
+        return ResponseEntity.ok(StudentRequestMapper.toStudent(req));
+    }
+
+    // ================= TRACKING =================
+    @GetMapping("/{id}/tracking")
+    public ResponseEntity<?> myTracking(@PathVariable Long id) {
+
+        User student = currentUserService.getCurrentUser();
+        StudentRequest req = service.getMyRequestById(id, student);
+
+        return ResponseEntity.ok(
+                trackingService.getTracking(req)
+        );
+    }
+
+    // ================= STUDENT RECEIPT UPLOAD (AFTER DISBURSE) =================
+    @PostMapping(value = "/{id}/upload-receipt", consumes = "multipart/form-data")
+    public ResponseEntity<?> uploadReceipt(
+            @PathVariable Long id,
+            @RequestParam("thankYouMessage") String thankYouMessage,
+            @RequestParam("receipt") MultipartFile receipt
+    ) throws Exception {
+
+        User student = currentUserService.getCurrentUser();
+
+        service.uploadReceipt(
+                id,
+                student,
+                thankYouMessage,
+                receipt
+        );
+
+        return ResponseEntity.ok(
+                Map.of("message", "Receipt uploaded successfully")
+        );
+    }
+
+    // ================= DELETE REQUEST =================
+    @DeleteMapping("/{requestId}")
+    public ResponseEntity<?> deleteRequest(
+            @PathVariable Long requestId,
+            Authentication authentication) {
+
+        String email = authentication.getName();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        service.deleteRequest(requestId, user);
+
+        return ResponseEntity.ok(java.util.Map.of("message", "Request deleted successfully"));
     }
 }

@@ -27,7 +27,7 @@ public class PublicController {
 
     // STEP 3: UPI Donation + Screenshot Upload
     @PostMapping("/request/{requestIdString}/donate")
-    public ResponseEntity<Void> submitDonation(
+    public ResponseEntity<?> submitDonation(
             @PathVariable String requestIdString,
             @RequestParam("amount") BigDecimal amount,
             @RequestParam("screenshot") MultipartFile screenshot,
@@ -39,8 +39,8 @@ public class PublicController {
             publicService.submitDonation(id, amount, screenshot, donorName, donorEmail);
             return ResponseEntity.ok().build();
         } catch (Exception e) {
-            // Consider more specific exception handling
-            return ResponseEntity.badRequest().build();
+            // Return the specific error message to the client
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
         }
     }
 }

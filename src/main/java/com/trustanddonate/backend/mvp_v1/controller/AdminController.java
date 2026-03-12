@@ -14,6 +14,7 @@ import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/admin")
@@ -83,7 +84,7 @@ public class AdminController {
 
     // STEP 6: Get unverified donations
     @GetMapping("/donations/unverified")
-    public ResponseEntity<List<AdminDonationResponse>> getUnverifiedDonations() {
+    public ResponseEntity<List<Donation>> getUnverifiedDonations() {
         return ResponseEntity.ok(adminService.getUnverifiedDonations());
     }
 
@@ -110,4 +111,15 @@ public class AdminController {
         adminService.postPublicUpdate(requestId, admin, payload.get("message"));
         return ResponseEntity.ok(Map.of("message", "Public update posted."));
     }
-}
+    @PostMapping(value="/request/{id}/upload-receipt", consumes="multipart/form-data")
+    public ResponseEntity<?> uploadReceipt(
+        @PathVariable Long id,
+        @RequestParam("receipt") MultipartFile receipt
+        ) throws Exception {
+            User admin = currentUserService.getCurrentUser();
+            adminService.uploadReceipt(id, admin, receipt);
+            return ResponseEntity.ok(
+                Map.of("message","Receipt uploaded successfully")
+            );
+        }
+    }

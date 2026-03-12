@@ -68,4 +68,14 @@ public class FileStorageService {
 
         return fileName;
     }
+
+    public void deleteFile(String fileName) {
+        if (fileName == null) return;
+        
+        File file = new File(UPLOAD_DIR + fileName);
+        if (file.exists()) {
+            boolean deleted = file.delete();
+            System.out.println("FILE DELETED (" + deleted + "): " + fileName);
+        }
+    }
 }

@@ -19,7 +19,7 @@ public final class RequestStateGuard {
     public static void ensureCanReject(RequestStatus status) {
         if (status != RequestStatus.CREATED) {
             throw new IllegalStateException(
-                "Cannot fund request in satus " + status
+                "Only CREATED requests can be rejected"
             );
         }
     }
@@ -28,6 +28,22 @@ public final class RequestStateGuard {
         if (status != RequestStatus.VERIFIED) {
             throw new IllegalStateException(
                 "Only VERIFIED requests can be funded"
+            );
+        }
+    }
+
+    public static void ensureCanComplete(RequestStatus status) {
+        if (status != RequestStatus.DISBURSED) {
+            throw new IllegalStateException(
+                "Only DISBURSED requests can be marked as complete"
+            );
+        }
+    }
+
+    public static void ensureCanDelete(RequestStatus status) {
+        if (status != RequestStatus.CREATED) {
+            throw new IllegalStateException(
+                "Only CREATED requests can be deleted. Verified or processed requests cannot be removed."
             );
         }
     }

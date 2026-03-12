@@ -49,6 +49,11 @@ public class AuthController {
     public ResponseEntity<?> register(
         @Valid @RequestBody RegisterRequest request
         ) {
+                // SECURITY: Prevent public registration of Admins
+                if (request.getRole() == Role.ADMIN) {
+                    return ResponseEntity.status(403).body(java.util.Map.of("error", "Admin registration is restricted."));
+                }
+
                 authService.register(
                         request.getName(),
                         request.getEmail(),
@@ -91,7 +96,7 @@ catch (RuntimeException ex) {
         // THIS is the key fix
         return ResponseEntity
                 .status(401)
-                .body("Invalid email or password");
+                .body(java.util.Map.of("error", "Invalid email or password"));
     }
     }
 

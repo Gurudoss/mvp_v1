@@ -1,136 +1,112 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
-import com.trustanddonate.backend.mvp_v1.model.User;
-import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
-import com.trustanddonate.backend.mvp_v1.service.priority.UrgencyCalculator;
-import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
-import com.trustanddonate.backend.mvp_v1.model.StudentProfile;
+import com.trustanddonate.backend.mvp_v1.model.*;
+import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentProfileRepository;
+import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
+import com.trustanddonate.backend.mvp_v1.repository.RequestTrackingRepository;
+import com.trustanddonate.backend.mvp_v1.service.priority.UrgencyCalculator;
 
-
+import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class StudentRequestService {
-    private final FileStorageService fileStorageService;
+
     private final StudentRequestRepository repo;
-private final RequestTrackingService trackingService;
-private final StudentProfileRepository profileRepo;
+    private final StudentProfileRepository profileRepo;
+    private final FileStorageService fileStorageService;
+    private final RequestTrackingService trackingService;
+    private final RequestDocumentRepository docRepo;
+    private final RequestTrackingRepository trackingRepo;
 
-public StudentRequestService(
-        StudentRequestRepository repo,
-        FileStorageService fileStorageService,
-        RequestTrackingService trackingService,
-        StudentProfileRepository profileRepo) {
-
-    this.fileStorageService = fileStorageService;
-    this.repo = repo;
-    this.trackingService = trackingService;
-    this.profileRepo = profileRepo;
-
+    public StudentRequestService(
+            StudentRequestRepository repo,
+            StudentProfileRepository profileRepo,
+            FileStorageService fileStorageService,
+            RequestTrackingService trackingService,
+            RequestDocumentRepository docRepo,
+            RequestTrackingRepository trackingRepo
+    ) {
+        this.repo = repo;
+        this.profileRepo = profileRepo;
+        this.fileStorageService = fileStorageService;
+        this.trackingService = trackingService;
+        this.docRepo = docRepo;
+        this.trackingRepo = trackingRepo;
     }
 
-    // =========================
     // CREATE REQUEST
-    // =========================
     public StudentRequest create(User student, CreateRequestDto dto) {
 
-    // Check profile completed
-    StudentProfile profile = profileRepo.findByUserId(student.getId())
-            .orElseThrow(() ->
-                    new RuntimeException("Please complete your profile before creating a request"));
+        StudentProfile profile = profileRepo.findByUserId(student.getId())
+                .orElseThrow(() ->
+                        new RuntimeException("Complete your profile first"));
 
-    // 1️⃣ Validate deadline
-    if (dto.getDeadline() == null) {
-        throw new IllegalArgumentException("Deadline is required");
+        if (dto.getDeadline().isBefore(LocalDate.now())) {
+            throw new RuntimeException("Deadline cannot be in the past");
+        }
+
+        StudentRequest r = new StudentRequest();
+        r.setStudent(student);
+        r.setAmountRequested(dto.getAmountRequested());
+        r.setPurpose(dto.getPurpose());
+        r.setDeadline(dto.getDeadline());
+        r.setStatus(RequestStatus.CREATED);
+        r.setUrgency(UrgencyCalculator.calculate(dto.getDeadline()));
+
+        StudentRequest saved = repo.save(r);
+
+        trackingService.track(
+                saved,
+                RequestStatus.CREATED,
+                "STUDENT",
+                "Request created by student"
+        );
+
+        return saved;
     }
 
-    if (dto.getDeadline().isBefore(LocalDate.now())) {
-        throw new IllegalArgumentException("Deadline cannot be in the past");
-    }
-
-    // 2️⃣ Create entity
-    StudentRequest r = new StudentRequest();
-    r.setStudent(student);
-    r.setAmountRequested(dto.getAmountRequested());
-    r.setPurpose(dto.getPurpose());
-    r.setDeadline(dto.getDeadline());
-    r.setStatus(RequestStatus.CREATED);
-
-    // 3️⃣ Urgency calculation
-    UrgencyLevel urgency = UrgencyCalculator.calculate(dto.getDeadline());
-    r.setUrgency(urgency);
-
-    // 4️⃣ Save
-    StudentRequest savedRequest = repo.save(r);
-
-    // 5️⃣ Tracking
-    trackingService.track(
-            savedRequest,
-            RequestStatus.CREATED,
-            "STUDENT",
-            "Request created by student"
-    );
-
-    return savedRequest;
-}
-
-
-    // =========================
-    // GET MY REQUESTS
-    // =========================
     public List<StudentRequest> getMyRequests(User student) {
         return repo.findByStudentWithDocuments(student);
     }
 
-    // =========================
-    // GET SINGLE REQUEST (OWNERSHIP SAFE)
-    // =========================
     public StudentRequest getMyRequestById(Long id, User student) {
         return repo.findByIdAndStudentWithDocuments(id, student)
                 .orElseThrow(() ->
-                        new RuntimeException("Request not found or access denied"));
+                        new RuntimeException("Request not found"));
     }
 
-    // =========================
-    // STEP 5: STUDENT COMPLETION PROOF
-    // =========================
+    // STUDENT UPLOAD RECEIPT
     @Transactional
-    public StudentRequest submitCompletionProof(
+    public StudentRequest uploadReceipt(
             Long requestId,
             User student,
-            String thankYouMessage,
-            MultipartFile feeReceipt,
-            MultipartFile admissionProof
+            String message,
+            MultipartFile receipt
     ) throws Exception {
+
         StudentRequest req = repo.findByIdAndStudent(requestId, student)
-                .orElseThrow(() -> new RuntimeException("Request not found or access denied"));
+                .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        // Assuming a guard method exists: RequestStateGuard.ensureCanComplete(req.getStatus());
         if (req.getStatus() != RequestStatus.DISBURSED) {
-            throw new IllegalStateException("Cannot submit proof until funds are disbursed.");
+            throw new RuntimeException("Funds must be disbursed first");
         }
 
-        if (feeReceipt != null && !feeReceipt.isEmpty()) {
-            String path = fileStorageService.saveFile(feeReceipt);
-            req.setCompletionFeeReceiptPath(path);
-        }
+        String path = fileStorageService.saveFile(receipt);
 
-        if (admissionProof != null && !admissionProof.isEmpty()) {
-            String path = fileStorageService.saveFile(admissionProof);
-            req.setCompletionProofPath(path);
-        }
-
-        req.setCompletionThankYouMessage(thankYouMessage);
+        req.setFeeReceiptPath(path);
+        req.setReceiptUploadedBy("STUDENT");
+        req.setCompletionThankYouMessage(message);
         req.setStatus(RequestStatus.COMPLETED);
+        req.setCompletedAt(LocalDateTime.now());
 
         StudentRequest saved = repo.save(req);
 
@@ -138,9 +114,38 @@ public StudentRequestService(
                 saved,
                 RequestStatus.COMPLETED,
                 "STUDENT",
-                "Student uploaded completion proof and a thank you note."
+                "Student uploaded college fee receipt"
         );
 
         return saved;
+    }
+
+    @Transactional
+    public void deleteRequest(Long requestId, User student) {
+        // 1. Fetch Request & Verify Ownership
+        StudentRequest request = repo.findByIdAndStudent(requestId, student)
+                .orElseThrow(() -> new RuntimeException("Request not found or access denied"));
+
+        // 2. Guard: Ensure it hasn't been verified yet
+        RequestStateGuard.ensureCanDelete(request.getStatus());
+
+        // 3. Cleanup: Delete physical files associated with documents
+        List<RequestDocument> documents = docRepo.findByRequestId(requestId);
+        documents.forEach(doc -> fileStorageService.deleteFile(doc.getFilePath()));
+
+        // 4. Delete document records from the database first to satisfy foreign key constraints.
+        // IMPORTANT: Break association in memory to prevent Hibernate from cascading on deleted rows
+        request.setDocuments(null);
+        docRepo.deleteAll(documents);
+
+        // 5. Delete tracking records to satisfy foreign key constraints
+        List<RequestTracking> trackingEvents = trackingRepo.findByRequestOrderByCreatedAtAsc(request);
+
+        // IMPORTANT: Break association in memory to prevent Hibernate from cascading on deleted rows
+        request.setTracking(null);
+        trackingRepo.deleteAll(trackingEvents);
+
+        // 6. Finally, delete the request itself.
+        repo.delete(request);
     }
 }

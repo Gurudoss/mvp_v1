@@ -10,6 +10,7 @@ import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -57,6 +58,9 @@ public class PublicService {
         StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())
                 .orElseThrow(() -> new RuntimeException("Student profile not found for this request"));
 
+        // Dynamically determine base URL (e.g., http://192.168.1.5:8080) so mobile devices can load images
+        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+
         PublicRequestResponse response = new PublicRequestResponse();
 
         // Format a user-friendly ID
@@ -95,11 +99,8 @@ public class PublicService {
         // STEP 5: Show completion proof to close the trust loop
         if (request.getStatus() == RequestStatus.COMPLETED) {
             response.setCompletionThankYouMessage(request.getCompletionThankYouMessage());
-            if (request.getCompletionFeeReceiptPath() != null) {
-                response.setCompletionFeeReceiptUrl(baseUrl + "/files/" + request.getCompletionFeeReceiptPath());
-            }
-            if (request.getCompletionProofPath() != null) {
-                response.setCompletionProofUrl(baseUrl + "/files/" + request.getCompletionProofPath());
+            if (request.getFeeReceiptPath() != null) {
+                response.setCompletionFeeReceiptUrl(baseUrl + "/files/" + request.getFeeReceiptPath());
             }
         }
 
@@ -112,6 +113,10 @@ public class PublicService {
     public void submitDonation(Long requestId, BigDecimal amount, MultipartFile screenshot, String donorName, String donorEmail) throws Exception {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
+
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Donation amount must be positive");
+        }
 
         // Donors can only fund requests that are VERIFIED
         RequestStateGuard.ensureCanFund(req.getStatus());
@@ -137,10 +142,11 @@ public class PublicService {
             throw new IllegalArgumentException("Invalid request ID format. Expected REQ-1234.");
         }
         try {
-            String hexPart = requestIdString.substring(4);
-            return Long.parseLong(hexPart, RADIX) ^ ID_OBFUSCATION_KEY;
+            String obfuscatedPart = requestIdString.substring(4);
+            long obfuscatedLong = Long.parseLong(obfuscatedPart, RADIX);
+            return obfuscatedLong ^ ID_OBFUSCATION_KEY;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid request ID format.");
+            throw new IllegalArgumentException("Invalid request ID format. Contains invalid characters.");
         }
     }
 }
