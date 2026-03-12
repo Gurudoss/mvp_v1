@@ -126,4 +126,5 @@ The application can be configured through `src/main/resources/application.proper
     *   In `src/main/java/com/trustanddonate/backend/mvp_v1/config/WebConfig.java`, modify the path in `.addResourceLocations()` to match your `file.upload.dir`. For example: `file:/path/to/your/uploads/`.
 5.  **Build the project:** `mvn clean install`.
 6.  **Run the application:** `mvn spring-boot:run`.
-7.  **First Login:** The application will start on `http://localhost:8080`. A default admin user is created with email `admin@trustanddonate.com` and password `admin123`. It is critical to change this password in a production environment.
+7.  **First Login:** The application will start on `http://localhost:8080`. A default admin user is created with email `admin@trustanddonate.com` and password `admin123`. It is critical to change this password in a production environment.#   m v p  
+ 
