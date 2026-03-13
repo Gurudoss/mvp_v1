@@ -5,6 +5,7 @@ import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentProfileRepository;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
+<<<<<<< HEAD
 import com.trustanddonate.backend.mvp_v1.repository.RequestTrackingRepository;
 import com.trustanddonate.backend.mvp_v1.service.priority.UrgencyCalculator;
 
@@ -16,6 +17,12 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+=======
+import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
 @Service
 public class StudentRequestService {
@@ -43,6 +50,7 @@ public class StudentRequestService {
         this.trackingRepo = trackingRepo;
     }
 
+<<<<<<< HEAD
     // CREATE REQUEST
     public StudentRequest create(User student, CreateRequestDto dto) {
 
@@ -54,12 +62,18 @@ public class StudentRequestService {
             throw new RuntimeException("Deadline cannot be in the past");
         }
 
+=======
+    // 📝 CREATE REQUEST
+    public StudentRequest create(User student, CreateRequestDto dto) {
+
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         StudentRequest r = new StudentRequest();
         r.setStudent(student);
         r.setAmountRequested(dto.getAmountRequested());
         r.setPurpose(dto.getPurpose());
         r.setDeadline(dto.getDeadline());
         r.setStatus(RequestStatus.CREATED);
+<<<<<<< HEAD
         r.setUrgency(UrgencyCalculator.calculate(dto.getDeadline()));
 
         StudentRequest saved = repo.save(r);
@@ -82,6 +96,50 @@ public class StudentRequestService {
         return repo.findByIdAndStudentWithDocuments(id, student)
                 .orElseThrow(() ->
                         new RuntimeException("Request not found"));
+=======
+
+        return repo.save(r);
+    }
+
+    // 📄 VIEW MY REQUESTS (OWNERSHIP SAFE)
+    public Page<StudentRequest> getMyRequests(
+            User student,
+            Pageable pageable
+    ) {
+        return repo.findByStudent(student, pageable);
+    }
+
+    // 📄 VIEW SINGLE REQUEST (OWNERSHIP SAFE)
+    public StudentRequest getMyRequestById(
+            Long id,
+            User student
+    ) {
+        return repo.findByIdAndStudent(id, student)
+                .orElseThrow(() ->
+                        new NotFoundException("Request not found or access denied"));
+    }
+
+    // ✏️ EDIT REQUEST (DAY 33 IMMUTABILITY RULE)
+    public StudentRequest update(
+            Long requestId,
+            User student,
+            CreateRequestDto dto
+    ) {
+        StudentRequest req = repo.findByIdAndStudent(requestId, student)
+                .orElseThrow(() ->
+                        new NotFoundException("Request not found or access denied"));
+
+        // 🔒 LOCK AFTER CREATED
+        if (req.getStatus() != RequestStatus.CREATED) {
+            throw new IllegalStateException("Only CREATED requests can be edited");
+        }
+
+        req.setAmountRequested(dto.amountRequested);
+        req.setPurpose(dto.purpose);
+        req.setDeadline(dto.deadline);
+
+        return repo.save(req);
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     }
 
     // STUDENT UPLOAD RECEIPT

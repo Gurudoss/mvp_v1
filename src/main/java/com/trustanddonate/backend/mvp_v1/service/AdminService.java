@@ -1,5 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
+<<<<<<< HEAD
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
 
@@ -9,6 +10,21 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+=======
+import com.trustanddonate.backend.mvp_v1.model.AdminAuditLog;
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
+import com.trustanddonate.backend.mvp_v1.model.User;
+import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
+import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
+import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
+import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 import java.util.List;
 
 @Service
@@ -21,9 +37,14 @@ public class AdminService {
 
     public AdminService(
             StudentRequestRepository requestRepo,
+<<<<<<< HEAD
             DonationRepository donationRepo,
             RequestTrackingService trackingService,
             FileStorageService fileStorageService
+=======
+            UserRepository userRepo,
+            AuditLogService auditLogService
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
@@ -31,9 +52,21 @@ public class AdminService {
         this.fileStorageService = fileStorageService;
     }
 
-    public List<StudentRequest> getAllRequests() {
-        return requestRepo.findAll();
+    // ================= DAY 30: SEARCH + FILTER + PAGINATION =================
+    public Page<StudentRequest> searchRequests(
+            String search,
+            RequestStatus status,
+            LocalDate deadlineBefore,
+            Pageable pageable
+    ) {
+        return requestRepo.findForAdmin(
+                search,
+                status,
+                deadlineBefore,
+                pageable
+        );
     }
+<<<<<<< HEAD
 
     public StudentRequest getRequestById(Long id) {
         return requestRepo.findById(id)
@@ -42,15 +75,31 @@ public class AdminService {
 
     // VERIFY REQUEST
     public StudentRequest verifyRequest(Long requestId, User admin) {
+=======
 
-        StudentRequest req = requestRepo.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
+    // ================= VERIFY REQUEST =================
+    public StudentRequest verifyRequest(Long requestId, String adminEmail) {
 
+        User admin = userRepo.findByEmail(adminEmail)
+                .orElseThrow(() -> new RuntimeException("Admin not found"));
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
+        StudentRequest request = requestRepo.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("Request not found"));
+
+<<<<<<< HEAD
         req.setStatus(RequestStatus.VERIFIED);
         req.setVerifiedBy(admin.getEmail());
         req.setVerifiedAt(LocalDateTime.now());
 
         StudentRequest saved = requestRepo.save(req);
+=======
+        // 🔒 State machine validation
+        RequestStateGuard.ensureCanVerify(request.getStatus());
+
+        request.setStatus(RequestStatus.VERIFIED);
+        StudentRequest saved = requestRepo.save(request);
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
         trackingService.track(
                 saved,
@@ -61,13 +110,20 @@ public class AdminService {
 
         return saved;
     }
+<<<<<<< HEAD
+=======
+
+    // ================= REJECT REQUEST =================
+    public StudentRequest rejectRequest(Long requestId, String adminEmail) {
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
     // REJECT REQUEST
     public void rejectRequest(Long requestId, User admin, String reason) {
 
-        StudentRequest req = requestRepo.findById(requestId)
+        StudentRequest request = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
+<<<<<<< HEAD
         req.setStatus(RequestStatus.REJECTED);
         req.setRejectionReason(reason);
 
@@ -133,6 +189,13 @@ public class AdminService {
         req.setDisbursedAt(LocalDateTime.now());
 
         StudentRequest saved = requestRepo.save(req);
+=======
+        // 🔒 State machine validation
+        RequestStateGuard.ensureCanReject(request.getStatus());
+
+        request.setStatus(RequestStatus.REJECTED);
+        StudentRequest saved = requestRepo.save(request);
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
         trackingService.track(
                 saved,
@@ -144,6 +207,7 @@ public class AdminService {
         return saved;
     }
 
+<<<<<<< HEAD
     public void postPublicUpdate(Long requestId, User admin, String message) {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
@@ -154,6 +218,11 @@ public class AdminService {
                 "ADMIN",
                 message
         );
+=======
+    // ================= AUDIT LOGS =================
+    public List<AdminAuditLog> getAuditLogs() {
+        return auditLogService.getAllLogs();
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     }
 
     // ADMIN UPLOAD RECEIPT

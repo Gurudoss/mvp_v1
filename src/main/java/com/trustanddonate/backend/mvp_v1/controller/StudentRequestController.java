@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.dto.response.StudentRequestResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.RequestDocument;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
@@ -11,7 +12,11 @@ import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.FileStorageService;
 import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
-
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -50,6 +55,7 @@ public class StudentRequestController {
         this.userRepo = userRepo;
     }
 
+<<<<<<< HEAD
     // ================= CREATE REQUEST + DOCUMENTS =================
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<?> createRequest(
@@ -59,6 +65,13 @@ public class StudentRequestController {
             @RequestParam(value = "file", required = false) MultipartFile[] files
     ) throws Exception {
 
+=======
+    // ✅ CREATE REQUEST
+    @PostMapping("/request")
+    public ResponseEntity<StudentRequestResponse> create(
+            @Valid @RequestBody CreateRequestDto dto
+    ) {
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         User student = currentUserService.getCurrentUser();
 
         CreateRequestDto dto = new CreateRequestDto();
@@ -86,24 +99,47 @@ public class StudentRequestController {
         return ResponseEntity.ok(StudentRequestMapper.toStudent(request));
     }
 
+<<<<<<< HEAD
     // ================= MY REQUESTS =================
     @GetMapping
     public ResponseEntity<?> myRequests() {
+=======
+    //  VIEW MY REQUESTS (PAGINATED)
+    @GetMapping("/requests")
+    public ResponseEntity<Page<StudentRequestResponse>> myRequests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        //  HARD LIMIT (security)
+        size = Math.min(size, 50);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("createdAt").descending()
+        );
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
         User student = currentUserService.getCurrentUser();
 
         return ResponseEntity.ok(
-                service.getMyRequests(student)
-                        .stream()
+                service.getMyRequests(student, pageable)
                         .map(StudentRequestMapper::toStudent)
-                        .toList()
         );
     }
 
+<<<<<<< HEAD
     // ================= SINGLE REQUEST =================
     @GetMapping("/{id}")
     public ResponseEntity<?> myRequest(@PathVariable Long id) {
 
+=======
+    //  VIEW SINGLE REQUEST (OWN ONLY)
+    @GetMapping("/request/{id}")
+    public ResponseEntity<StudentRequestResponse> myRequest(
+            @PathVariable Long id
+    ) {
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         User student = currentUserService.getCurrentUser();
 
         StudentRequest req = service.getMyRequestById(id, student);
@@ -122,6 +158,7 @@ public class StudentRequestController {
                 trackingService.getTracking(req)
         );
     }
+<<<<<<< HEAD
 
     // ================= STUDENT RECEIPT UPLOAD (AFTER DISBURSE) =================
     @PostMapping(value = "/{id}/upload-receipt", consumes = "multipart/form-data")
@@ -160,3 +197,21 @@ public class StudentRequestController {
         return ResponseEntity.ok(java.util.Map.of("message", "Request deleted successfully"));
     }
 }
+=======
+    // ✏️ EDIT REQUEST (DAY 33 IMMUTABILITY RULE)
+@PatchMapping("/request/{id}")
+public ResponseEntity<StudentRequestResponse> update(
+        @PathVariable Long id,
+        @Valid @RequestBody CreateRequestDto dto
+) {
+    User student = currentUserService.getCurrentUser();
+
+    return ResponseEntity.ok(
+            StudentRequestMapper.toStudent(
+                    service.update(id, student, dto)
+            )
+    );
+}
+
+}
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005

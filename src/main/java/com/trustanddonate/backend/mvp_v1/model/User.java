@@ -24,8 +24,19 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    // 🔐 DAY 31 — BRUTE FORCE PROTECTION
+    @Column(nullable = false)
+    private int failedLoginAttempts = 0;
+
+    @Column(nullable = false)
+    private boolean accountLocked = false;
+
+    private LocalDateTime lockUntil;
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+<<<<<<< HEAD
     // Lock system fields
     @Column(columnDefinition = "BOOLEAN DEFAULT false")
     private boolean accountLocked = false;
@@ -38,19 +49,31 @@ public class User {
 
     // getters & setters
     public Long getId() { return id; }
+=======
+    // ===== GETTERS / SETTERS =====
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public String getName() {
+        return name;
+    }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public Role getRole() { return role; }
-    public void setRole(Role role) { this.role = role; }
+    public String getEmail() {
+        return email;
+    }
+    
+    public void setEmail(String email) {
+        this.email = email;
+    }
 
+<<<<<<< HEAD
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     // Lock system getters & setters
@@ -62,4 +85,49 @@ public class User {
 
     public LocalDateTime getLockUntil() { return lockUntil; }
     public void setLockUntil(LocalDateTime lockUntil) { this.lockUntil = lockUntil; }
+=======
+    public String getPassword() {
+        return password;
+    }
+    
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+    
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
+    public int getFailedLoginAttempts() {
+        return failedLoginAttempts;
+    }
+    
+    public void setFailedLoginAttempts(int failedLoginAttempts) {
+        this.failedLoginAttempts = failedLoginAttempts;
+    }
+
+    public boolean isAccountLocked() {
+        return accountLocked;
+    }
+    
+    public void setAccountLocked(boolean accountLocked) {
+        this.accountLocked = accountLocked;
+    }
+
+    public LocalDateTime getLockUntil() {
+        return lockUntil;
+    }
+    
+    public void setLockUntil(LocalDateTime lockUntil) {
+        this.lockUntil = lockUntil;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 }

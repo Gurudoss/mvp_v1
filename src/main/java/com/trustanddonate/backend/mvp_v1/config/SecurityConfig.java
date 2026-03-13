@@ -1,7 +1,12 @@
 package com.trustanddonate.backend.mvp_v1.config;
 
 import com.trustanddonate.backend.mvp_v1.security.JwtAuthFilter;
+<<<<<<< HEAD
 import org.springframework.beans.factory.annotation.Value;
+=======
+import com.trustanddonate.backend.mvp_v1.security.ApiAuthErrorHandler;
+import jakarta.servlet.http.HttpServletResponse;
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -26,6 +31,8 @@ import org.springframework.util.unit.DataSize;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.springframework.security.config.Customizer.withDefaults;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -45,6 +52,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
+<<<<<<< HEAD
             // ENABLE CORS (SECURITY LEVEL)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
@@ -52,13 +60,58 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
 
             // STATELESS JWT
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+=======
+            // 🌍 CORS (required for cookies / frontend)
+            .cors(withDefaults())
 
+            // ❌ No CSRF for stateless JWT APIs
+            .csrf(csrf -> csrf.disable())
+
+            // 🔒 Stateless session
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+
+<<<<<<< HEAD
             // AUTHORIZATION RULES
+=======
+            // 🛡️ DAY 31 — SECURITY HEADERS
+            .headers(headers -> headers
+                .contentTypeOptions(withDefaults())
+                .frameOptions(frame -> frame.deny())
+            )
+
+            // 🔐 AUTH ERROR HANDLING (DAY 33 FIX)
+            .exceptionHandling(ex -> ex
+
+                // ❌ NO TOKEN / INVALID TOKEN → 401
+                .authenticationEntryPoint((request, response, authException) -> {
+                    ApiAuthErrorHandler.write(
+                        response,
+                        HttpServletResponse.SC_UNAUTHORIZED,
+                        "UNAUTHORIZED",
+                        "Authentication required"
+                    );
+                })
+
+                // ⛔ TOKEN OK BUT WRONG ROLE → 403
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    ApiAuthErrorHandler.write(
+                        response,
+                        HttpServletResponse.SC_FORBIDDEN,
+                        "FORBIDDEN",
+                        "Access denied"
+                    );
+                })
+            )
+
+            // 🔐 ROUTE SECURITY
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // For H2 Console access
                 .requestMatchers("/auth/**").permitAll()
+<<<<<<< HEAD
                 // STEP 1: Allow public access to view requests and make donations
                 .requestMatchers("/public/**").permitAll()
                 .requestMatchers("/files/**").permitAll()
@@ -66,6 +119,12 @@ public class SecurityConfig {
             )
 
             // JWT FILTER
+=======
+                .anyRequest().authenticated()
+            )
+
+            // 🔑 JWT FILTER
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
             .addFilterBefore(
                 jwtAuthFilter,
                 UsernamePasswordAuthenticationFilter.class
@@ -74,13 +133,21 @@ public class SecurityConfig {
         return http.build();
     }
 
+<<<<<<< HEAD
     // PASSWORD ENCODER
+=======
+    // 🔑 PASSWORD HASHING
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+<<<<<<< HEAD
     // AUTH MANAGER
+=======
+    // 🔐 AUTH MANAGER
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config
@@ -88,6 +155,7 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
+<<<<<<< HEAD
     // CORS CONFIG (THIS IS CRITICAL)
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -100,13 +168,20 @@ public class SecurityConfig {
         config.setAllowedOrigins(allowedOrigins);
         
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+=======
+    // 🌍 CORS CONFIG (SAFE & REQUIRED)
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
-
         return source;
     }
 

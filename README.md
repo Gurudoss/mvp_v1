@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Trust & Donate - Education Crowdfunding Platform (MVP)
 
 ## Overview
@@ -128,3 +129,5 @@ The application can be configured through `src/main/resources/application.proper
 6.  **Run the application:** `mvn spring-boot:run`.
 7.  **First Login:** The application will start on `http://localhost:8080`. A default admin user is created with email `admin@trustanddonate.com` and password `admin123`. It is critical to change this password in a production environment.#   m v p  
  
+=======
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005

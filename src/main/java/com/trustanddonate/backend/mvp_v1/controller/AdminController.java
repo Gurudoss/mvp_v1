@@ -3,18 +3,30 @@ package com.trustanddonate.backend.mvp_v1.controller;
 import com.trustanddonate.backend.mvp_v1.dto.RejectRequestDto;
 import com.trustanddonate.backend.mvp_v1.dto.response.AdminDonationResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
+<<<<<<< HEAD
 import com.trustanddonate.backend.mvp_v1.model.Donation;
 import com.trustanddonate.backend.mvp_v1.model.User;
+=======
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 
+<<<<<<< HEAD
 import java.util.List;
 import java.util.Map;
+=======
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/admin")
@@ -35,20 +47,46 @@ public class AdminController {
         this.currentUserService = currentUserService;
     }
 
+<<<<<<< HEAD
     // ALL REQUESTS
+=======
+    // 🔍 ADMIN SEARCH (DAY 30)
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     @GetMapping("/requests")
-    public ResponseEntity<?> allRequests() {
+    public ResponseEntity<?> searchRequests(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) RequestStatus status,
+            @RequestParam(required = false) LocalDate deadlineBefore,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        size = Math.min(size, 50);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("createdAt").descending()
+        );
+
         return ResponseEntity.ok(
-                adminService.getAllRequests()
-                        .stream()
+                adminService
+                        .searchRequests(search, status, deadlineBefore, pageable)
                         .map(StudentRequestMapper::toAdmin)
-                        .toList()
         );
     }
 
+<<<<<<< HEAD
     // SINGLE REQUEST
     @GetMapping("/request/{id}")
     public ResponseEntity<?> getRequestById(@PathVariable Long id) {
+=======
+    // ✅ VERIFY
+    @PostMapping("/verify/{id}")
+    public ResponseEntity<?> verify(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         return ResponseEntity.ok(
                 StudentRequestMapper.toAdmin(
                         adminService.getRequestById(id)
@@ -56,6 +94,7 @@ public class AdminController {
         );
     }
 
+<<<<<<< HEAD
     // TRACKING
     @GetMapping("/request/{id}/tracking")
     public ResponseEntity<?> adminTracking(@PathVariable Long id) {
@@ -72,6 +111,9 @@ public class AdminController {
     }
 
     // REJECT (WITH REASON)
+=======
+    // ❌ REJECT
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(
             @PathVariable Long id,
@@ -82,6 +124,7 @@ public class AdminController {
         return ResponseEntity.ok().build();
     }
 
+<<<<<<< HEAD
     // STEP 6: Get unverified donations
     @GetMapping("/donations/unverified")
     public ResponseEntity<List<Donation>> getUnverifiedDonations() {
@@ -122,4 +165,10 @@ public class AdminController {
                 Map.of("message","Receipt uploaded successfully")
             );
         }
+=======
+    // 🧾 AUDIT LOGS
+    @GetMapping("/audit-logs")
+    public ResponseEntity<?> auditLogs() {
+        return ResponseEntity.ok(adminService.getAuditLogs());
+>>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
     }
