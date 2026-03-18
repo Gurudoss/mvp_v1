@@ -3,10 +3,10 @@ package com.trustanddonate.backend.mvp_v1.controller;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.DonorService;
-<<<<<<< HEAD
+
 import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
 
-=======
+
 import com.trustanddonate.backend.mvp_v1.dto.DonateRequestDto;
 import com.trustanddonate.backend.mvp_v1.model.IdempotencyKey;
 import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
@@ -14,7 +14,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -41,11 +41,11 @@ public class DonorController {
         this.trackingService = trackingService;
     }
 
-<<<<<<< HEAD
+
     // VERIFIED ONLY + DTO
-=======
+
     // 🔍 DONOR SEARCH (amount + purpose)
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
     @GetMapping("/requests")
     public ResponseEntity<?> searchRequests(
             @RequestParam(required = false) String search,

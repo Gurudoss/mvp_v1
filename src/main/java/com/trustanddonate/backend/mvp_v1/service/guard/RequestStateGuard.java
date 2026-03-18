@@ -31,7 +31,7 @@ public final class RequestStateGuard {
             );
         }
     }
-<<<<<<< HEAD
+
 
     public static void ensureCanComplete(RequestStatus status) {
         if (status != RequestStatus.DISBURSED) {
@@ -48,12 +48,12 @@ public final class RequestStateGuard {
             );
         }
     }
-=======
+
     public static void ensureNotAlreadyFunded(RequestStatus status) {
         if (status == RequestStatus.FUNDED) {
             throw new IllegalStateException("Request already funded");
         }
     }
 
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
 }

@@ -1,14 +1,12 @@
 package com.trustanddonate.backend.mvp_v1.dto.response;
 
+import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
+import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import com.trustanddonate.backend.mvp_v1.model.RequestStatus;
-import com.trustanddonate.backend.mvp_v1.model.UrgencyLevel;
-
 public class DonorRequestResponse {
 
-<<<<<<< HEAD
     private Long id;
     private String studentName;
     private BigDecimal amountRequested;
@@ -17,6 +15,8 @@ public class DonorRequestResponse {
     private LocalDate deadline;
     private RequestStatus status;
     private UrgencyLevel urgency;
+
+    // ===== GETTERS & SETTERS =====
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -41,13 +41,4 @@ public class DonorRequestResponse {
 
     public UrgencyLevel getUrgency() { return urgency; }
     public void setUrgency(UrgencyLevel urgency) { this.urgency = urgency; }
-=======
-    public Long id;
-    public String studentName;
-    public BigDecimal amountRequested;
-    public BigDecimal fundedAmount;
-    public String purpose;
-    public String urgency;
-    public RequestStatus status;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 }

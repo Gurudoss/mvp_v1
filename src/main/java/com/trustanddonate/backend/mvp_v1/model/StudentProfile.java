@@ -16,19 +16,14 @@ public class StudentProfile {
     private User user;
 
     private String fullName;
-    private String collegeName;
-    private String course;
-    private String yearOfStudy;
     @Column(length = 15, nullable = false)
     private String phoneNumber;
 
-    private boolean verified = false;
+    // Basic identity fields
+    private String city;
+    private String state;
 
-    // Fields for direct college payment
-    @Column(length = 255)
-    private String collegeUpiId;
-    @Column(length = 500)
-    private String collegeBankAccountDetails;
+    private boolean verified = false;
 
     // getters setters
 public Long getId() { return id; }
@@ -40,22 +35,13 @@ public void setUser(User user) { this.user = user; }
     public void setFullName(String fullName){ this.fullName = fullName; }
 public String getFullName(){ return fullName; }
 
-public void setCollegeName(String collegeName){ this.collegeName = collegeName; }
-public String getCollegeName(){ return collegeName; }
-
-public void setCourse(String course){ this.course = course; }
-public String getCourse(){ return course; }
-
-public void setYearOfStudy(String yearOfStudy){ this.yearOfStudy = yearOfStudy; }
-public String getYearOfStudy(){ return yearOfStudy; }
-
 public void setPhoneNumber(String phoneNumber){ this.phoneNumber = phoneNumber; }
 public String getPhoneNumber(){ return phoneNumber; }
 
-public String getCollegeUpiId() { return collegeUpiId; }
-public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
 
-public String getCollegeBankAccountDetails() { return collegeBankAccountDetails; }
-public void setCollegeBankAccountDetails(String collegeBankAccountDetails) { this.collegeBankAccountDetails = collegeBankAccountDetails; }
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
 
 }

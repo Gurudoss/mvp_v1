@@ -1,10 +1,10 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
-<<<<<<< HEAD
-=======
+
+
 import com.trustanddonate.backend.mvp_v1.exception.BusinessRuleException;
 import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
 import com.trustanddonate.backend.mvp_v1.repository.IdempotencyKeyRepository;
@@ -27,47 +27,22 @@ public class DonorService {
 
     private final StudentRequestRepository requestRepo;
     private final DonationRepository donationRepo;
-<<<<<<< HEAD
+
     private final RequestTrackingService trackingService;
-=======
     private final IdempotencyKeyRepository idempotencyRepo;
     private final ApplicationEventPublisher eventPublisher;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
 
     public DonorService(
             StudentRequestRepository requestRepo,
             DonationRepository donationRepo,
-<<<<<<< HEAD
-            RequestTrackingService trackingService
-    ) {
-        this.requestRepo = requestRepo;
-        this.donationRepo = donationRepo;
-        this.trackingService = trackingService;
-    }
-
-    public List<StudentRequest> viewVerifiedRequests() {
-        return requestRepo.findByStatus(RequestStatus.VERIFIED);
-    }
-
-    public StudentRequest getVerifiedRequestById(Long id) {
-        return requestRepo.findByIdAndStatus(id, RequestStatus.VERIFIED)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
-    }
-
-    @Transactional
-    public StudentRequest fund(User donor, Long requestId, BigDecimal amount) {
-
-        StudentRequest req = requestRepo.findById(requestId)
-                .orElseThrow(() -> new RuntimeException("Request not found"));
-
-        RequestStateGuard.ensureCanFund(req.getStatus());
-
-=======
+            RequestTrackingService trackingService,
             IdempotencyKeyRepository idempotencyRepo,
             ApplicationEventPublisher eventPublisher
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
+        this.trackingService = trackingService;
         this.idempotencyRepo = idempotencyRepo;
         this.eventPublisher = eventPublisher;
     }
@@ -79,12 +54,35 @@ public class DonorService {
             BigDecimal amount,
             String idempotencyKey
     ) {
-        // 1️⃣ Validate amount
+        return executeFund(donor, requestId, amount, idempotencyKey, null, null);
+    }
+
+    @Transactional
+    public StudentRequest fundOnline(
+            User donor,
+            Long requestId,
+            BigDecimal amount,
+            String idempotencyKey,
+            String razorpayOrderId,
+            String razorpayPaymentId
+    ) {
+        return executeFund(donor, requestId, amount, idempotencyKey, razorpayOrderId, razorpayPaymentId);
+    }
+
+    private StudentRequest executeFund(
+            User donor,
+            Long requestId,
+            BigDecimal amount,
+            String idempotencyKey,
+            String razorpayOrderId,
+            String razorpayPaymentId
+    ) {
+        // 1️⃣ Validate amount (this is the amount the student will receive)
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessRuleException("Donation amount must be positive");
         }
 
-        // 2️⃣ Create request hash (requestId + amount)
+        // 2️⃣ Create request hash (idempotency based on what the student receives)
         String requestHash = DigestUtils.sha256Hex(
                 requestId + ":" + amount.setScale(2, RoundingMode.HALF_UP)
         );
@@ -114,63 +112,37 @@ public class DonorService {
         RequestStateGuard.ensureCanFund(req.getStatus());
 
         // 6️⃣ Prevent self funding
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
         if (req.getStudent().getId().equals(donor.getId())) {
             throw new BusinessRuleException("Cannot fund your own request");
         }
 
-<<<<<<< HEAD
-        BigDecimal newTotal = req.getFundedAmount().add(amount);
-
-        if (newTotal.compareTo(req.getAmountRequested()) > 0) {
-            throw new RuntimeException("Funding exceeds request");
-=======
         // 7️⃣ Prevent over funding
         BigDecimal remaining =
                 req.getAmountRequested().subtract(req.getFundedAmount());
 
         if (amount.compareTo(remaining) > 0) {
             throw new BusinessRuleException("Donation exceeds remaining amount");
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
         }
 
-        // 8️⃣ Apply funding
+        // 8️⃣ Apply funding to the student's request
         BigDecimal newTotal =
-                req.getFundedAmount().add(amount).setScale(2, RoundingMode.HALF_UP);
-
+                req.getFundedAmount().add(amount);
         req.setFundedAmount(newTotal);
 
-<<<<<<< HEAD
+        // If funding is complete, update status
+        if (newTotal.compareTo(req.getAmountRequested()) >= 0) {
+            req.setStatus(RequestStatus.FUNDED);
+        }
+
+        // 9️⃣ Save detailed donation record
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
         donation.setAmount(amount);
-
-        donationRepo.save(donation);
-
-        StudentRequest saved = requestRepo.save(req);
-
-        trackingService.track(
-                saved,
-                saved.getStatus(),
-                "DONOR",
-                "Donation pledged: ₹" + amount
-        );
-
-        return saved;
-    }
-}
-=======
-        if (newTotal.compareTo(req.getAmountRequested()) == 0) {
-            req.setStatus(RequestStatus.FUNDED);
-        }
-
-        // 9️⃣ Save donation
-        Donation donation = new Donation();
-        donation.setDonor(donor);
-        donation.setRequest(req);
-        donation.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
-        donationRepo.save(donation);
+        donation.setRazorpayOrderId(razorpayOrderId);
+        donation.setRazorpayPaymentId(razorpayPaymentId);
+        Donation savedDonation = donationRepo.save(donation);
 
         // 🔟 Save idempotency key
         idempotencyRepo.save(
@@ -181,6 +153,8 @@ public class DonorService {
                         req.getId()
                 )
         );
+
+        // 1️⃣1️⃣ Publish event for side-effects (e.g., sending emails)
         eventPublisher.publishEvent(
                 new DonationCompletedEvent(
                         donation.getId(),
@@ -188,26 +162,44 @@ public class DonorService {
                         donor.getEmail(),
                         donation.getAmount()
     )
-);
+        );
 
+        // 1️⃣2️⃣ Save the updated request
+        StudentRequest savedRequest = requestRepo.save(req);
 
-        return requestRepo.save(req);
+        // 1️⃣3️⃣ Create a tracking event for the public timeline
+        trackingService.track(
+                savedRequest,
+                savedRequest.getStatus(),
+                "DONOR",
+                "Donation of ₹" + amount.setScale(2, RoundingMode.HALF_UP) + " pledged."
+        );
+
+        return savedRequest;
     }
-    
 
+@Transactional(readOnly = true)
 public Page<StudentRequest> searchRequests(
         String search,
         BigDecimal minAmount,
         BigDecimal maxAmount,
         Pageable pageable
 ) {
+    String searchPattern = (search != null && !search.isBlank()) ? "%" + search.toLowerCase() + "%" : null;
+
     return requestRepo.searchForDonor(
-            search,
+            RequestStatus.VERIFIED,
+            searchPattern,
             minAmount,
             maxAmount,
             pageable
     );
 }
 
+    @Transactional(readOnly = true)
+    public StudentRequest getVerifiedRequestById(Long id) {
+        return requestRepo.findByIdAndStatus(id, RequestStatus.VERIFIED)
+                .orElseThrow(() -> new NotFoundException("Verified request not found or it is not in a viewable state."));
+    }
+
 }
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005

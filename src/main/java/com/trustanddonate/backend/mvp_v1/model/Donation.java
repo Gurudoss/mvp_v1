@@ -19,7 +19,7 @@ public class Donation {
     @ManyToOne
     private StudentRequest request;
 
-    @Column(nullable = false, precision=12, scale =2)
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
     private LocalDateTime donatedAt = LocalDateTime.now();
@@ -31,6 +31,9 @@ public class Donation {
 
     private String anonymousDonorName;
     private String anonymousDonorEmail;
+
+    private String razorpayOrderId;
+    private String razorpayPaymentId;
 
     // GETTERS / SETTERS
 
@@ -59,6 +62,10 @@ public class Donation {
     public String getAnonymousDonorEmail() { return anonymousDonorEmail; }
     public void setAnonymousDonorEmail(String anonymousDonorEmail) { this.anonymousDonorEmail = anonymousDonorEmail; }
 
+    public String getRazorpayOrderId() { return razorpayOrderId; }
+    public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
 
+    public String getRazorpayPaymentId() { return razorpayPaymentId; }
+    public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
 
 }

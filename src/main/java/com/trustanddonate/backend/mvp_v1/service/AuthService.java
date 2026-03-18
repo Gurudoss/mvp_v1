@@ -1,5 +1,6 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
+import com.trustanddonate.backend.mvp_v1.exception.AccountLockedException;
 import com.trustanddonate.backend.mvp_v1.dto.LoginResponse;
 import com.trustanddonate.backend.mvp_v1.exception.EmailAlreadyExistsException;
 import com.trustanddonate.backend.mvp_v1.model.RefreshToken;
@@ -8,14 +9,11 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.RefreshTokenRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.security.JwtUtil;
-<<<<<<< HEAD
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-=======
 import com.trustanddonate.backend.mvp_v1.security.LoginAttemptService;
+import org.springframework.transaction.annotation.Transactional;
 
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,46 +23,6 @@ import java.time.LocalDateTime;
 public class AuthService {
 
     private final UserRepository userRepo;
-<<<<<<< HEAD
-    private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authManager;
-    private final JwtUtil jwtUtil;
-    private final RefreshTokenRepository refreshRepo;
-
-    public AuthService(
-            UserRepository userRepo,
-            PasswordEncoder passwordEncoder,
-            AuthenticationManager authManager,
-            JwtUtil jwtUtil,
-            RefreshTokenRepository refreshRepo
-    ) {
-        this.userRepo = userRepo;
-        this.passwordEncoder = passwordEncoder;
-        this.authManager = authManager;
-        this.jwtUtil = jwtUtil;
-        this.refreshRepo = refreshRepo;
-    }
-
-    @Transactional
-    public void register(String name, String email, String password, Role role) {
-        if (userRepo.findByEmail(email).isPresent()) {
-            throw new EmailAlreadyExistsException("Email already exists: " + email);
-        }
-
-        User user = new User();
-        user.setName(name);
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(password));
-        user.setRole(role);
-
-        userRepo.save(user);
-    }
-
-    public LoginResponse login(String email, String password) {
-        Authentication authentication = authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, password)
-        );
-=======
     private final RefreshTokenRepository refreshRepo;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
@@ -72,23 +30,26 @@ public class AuthService {
 
     public AuthService(
             UserRepository userRepo,
-            RefreshTokenRepository refreshRepo,
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
+            RefreshTokenRepository refreshRepo,
             LoginAttemptService loginAttemptService
     ) {
         this.userRepo = userRepo;
-        this.refreshRepo = refreshRepo;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.refreshRepo = refreshRepo;
         this.loginAttemptService = loginAttemptService;
     }
 
-    // ================= REGISTER =================
+    @Transactional
     public void register(String name, String email, String password, Role role) {
-
-        if (userRepo.findByEmail(email).isPresent()) {
-            throw new RuntimeException("Email already registered");
+        // 🔒 SECURITY: Prevent user enumeration.
+        // Instead of throwing an error that confirms a user exists, we silently return.
+        // The controller will still send a 201 status, making it appear successful to an attacker.
+        if (userRepo.existsByEmail(email)) {
+            // Optionally, log this attempt for monitoring purposes.
+            return;
         }
 
         User user = new User();
@@ -100,21 +61,20 @@ public class AuthService {
         userRepo.save(user);
     }
 
-    // ================= LOGIN (DAY 32 CLEAN) =================
     public LoginResponse login(String email, String password) {
 
         User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
         // 🔒 Centralized lock check
         if (loginAttemptService.isLocked(user)) {
-            throw new RuntimeException("Invalid credentials");
+            throw new AccountLockedException("Account is locked due to too many failed login attempts.");
         }
 
-        // ❌ Password wrong
+        // ❌ Password wrong? Track failure.
         if (!passwordEncoder.matches(password, user.getPassword())) {
             loginAttemptService.loginFailed(user);
-            throw new RuntimeException("Invalid credentials");
+            throw new BadCredentialsException("Invalid email or password");
         }
 
         // ✅ Success
@@ -127,13 +87,7 @@ public class AuthService {
                 jwtUtil.generateAccessToken(user.getEmail(), user.getRole().name());
 
         String refreshToken = jwtUtil.generateRefreshToken();
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
-        User user = userRepo.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("User not found after successful authentication: " + authentication.getName()));
-
-        String accessToken = jwtUtil.generateAccessToken(user.getEmail(), user.getRole().name());
-        String refreshToken = jwtUtil.generateRefreshToken();
 
         // Persist refresh token
         RefreshToken rt = new RefreshToken();
@@ -145,7 +99,6 @@ public class AuthService {
         return new LoginResponse(accessToken, refreshToken);
     }
 
-<<<<<<< HEAD
     @Transactional
     public void logoutByRefreshToken(String token) {
         if (token != null) {
@@ -153,13 +106,3 @@ public class AuthService {
         }
     }
 }
-=======
-    // ================= LOGOUT =================
-    public void logoutByRefreshToken(String token) {
-        if (token != null) {
-            refreshRepo.findByToken(token)
-                    .ifPresent(refreshRepo::delete);
-        }
-    }
-}
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005

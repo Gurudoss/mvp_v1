@@ -1,6 +1,5 @@
-    package com.trustanddonate.backend.mvp_v1.model;
+package com.trustanddonate.backend.mvp_v1.model;
 
-<<<<<<< HEAD
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,60 +8,56 @@ import java.util.List;
 import java.util.ArrayList;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-=======
-    import jakarta.persistence.*;
-    import java.math.BigDecimal;
-    import java.time.LocalDate;
-    import java.time.LocalDateTime;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 
-    @Entity
-    @Table(
+@Entity
+@Table(
         name = "student_requests",
         indexes = {
-            @Index(name = "idx_request_status", columnList = "status"),
-            @Index(name = "idx_request_deadline", columnList = "deadline"),
-            @Index(name = "idx_request_created", columnList = "createdAt")
+                @Index(name = "idx_request_status", columnList = "status"),
+                @Index(name = "idx_request_deadline", columnList = "deadline"),
+                @Index(name = "idx_request_created", columnList = "createdAt")
         }
-        )
+)
+public class StudentRequest {
 
-    public class StudentRequest {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-<<<<<<< HEAD
     // STUDENT
     @ManyToOne
     @JoinColumn(name = "student_id", nullable = false)
     private User student;
 
     // FUNDING
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amountRequested;
-=======
-        @Id
-        @GeneratedValue(strategy = GenerationType.IDENTITY)
-        private Long id;
 
-        @ManyToOne
-        @JoinColumn(name = "student_id", nullable = false)
-        private User student;
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+    // 1️⃣ Education Details (Moved from Profile)
+    private String collegeName;
+    private String course;
+    private String year; // e.g. "1st", "Final"
+    private String studentIdNumber;
 
-        @Column(nullable = false, precision =12, scale=2)
-        private BigDecimal amountRequested;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal fundedAmount = BigDecimal.ZERO;
 
-        @Column(nullable = false, precision=12, scale =2)
-        private BigDecimal fundedAmount = BigDecimal.ZERO;
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String purpose; // Reason for request
 
-        @Column(nullable = false, columnDefinition = "TEXT")
-        private String purpose;
+    // Section 5: Declaration
+    private boolean declarationConfirmed;
 
-        @Enumerated(EnumType.STRING)
-        @Column(nullable = false)
-        private RequestStatus status = RequestStatus.CREATED;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RequestStatus status = RequestStatus.CREATED;
 
-        private LocalDate deadline;
+    private LocalDate deadline;
 
-<<<<<<< HEAD
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    // REJECTION
     @Column(length = 500)
     private String rejectionReason;
 
@@ -71,13 +66,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
     // DISBURSEMENT
     private boolean disbursed;
-
     private String paymentProof;
-
     private LocalDateTime disbursedAt;
 
-    // FINAL RECEIPT (Uploaded by ADMIN OR STUDENT)
-
+    // FINAL RECEIPT
     @Column(length = 500)
     private String feeReceiptPath;
 
@@ -89,44 +81,34 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
     private LocalDateTime completedAt;
 
     // VERIFICATION BADGES
-
     private boolean collegeConfirmed;
-
     private boolean feeDemandLetterVerified;
-
     private boolean identityChecked;
-
     private boolean guardianContacted;
 
     // URGENCY
-
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private UrgencyLevel urgency;
 
     // DOCUMENTS
-
     @OneToMany(
-        mappedBy = "request",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true,
-        fetch = FetchType.LAZY
+            mappedBy = "request",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY
     )
     private List<RequestDocument> documents = new ArrayList<>();
 
-    // TRACKING EVENTS
-
+    // TRACKING
     @OneToMany(
-        mappedBy = "request",
-        cascade = CascadeType.ALL,
-        fetch = FetchType.LAZY
+            mappedBy = "request",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY
     )
     @JsonIgnore
     private List<RequestTracking> tracking;
 
-    // =========================
-    // GETTERS & SETTERS
-    // =========================
+    // ===== GETTERS & SETTERS =====
 
     public Long getId() {
         return id;
@@ -245,7 +227,16 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
     }
 
     public void setDocuments(List<RequestDocument> documents) {
-        this.documents = documents;
+        // Fix: Do not replace the PersistentBag collection wrapper if it exists.
+        // This prevents "collection was no longer referenced" Hibernate errors.
+        if (this.documents == null) {
+            this.documents = documents;
+        } else if (this.documents != documents) {
+            this.documents.clear();
+            if (documents != null) {
+                this.documents.addAll(documents);
+            }
+        }
     }
 
     public List<RequestTracking> getTracking() {
@@ -319,36 +310,19 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
     public void setGuardianContacted(boolean guardianContacted) {
         this.guardianContacted = guardianContacted;
     }
+
+    public String getCollegeName() { return collegeName; }
+    public void setCollegeName(String collegeName) { this.collegeName = collegeName; }
+
+    public String getCourse() { return course; }
+    public void setCourse(String course) { this.course = course; }
+
+    public String getYear() { return year; }
+    public void setYear(String year) { this.year = year; }
+
+    public String getStudentIdNumber() { return studentIdNumber; }
+    public void setStudentIdNumber(String studentIdNumber) { this.studentIdNumber = studentIdNumber; }
+
+    public boolean isDeclarationConfirmed() { return declarationConfirmed; }
+    public void setDeclarationConfirmed(boolean declarationConfirmed) { this.declarationConfirmed = declarationConfirmed; }
 }
-=======
-        private LocalDateTime createdAt = LocalDateTime.now();
-
-        // ✅ GETTERS / SETTERS
-
-        public Long getId() { return id; }
-
-        public User getStudent() { return student; }
-        public void setStudent(User student) { this.student = student; }
-
-        public BigDecimal getAmountRequested() { return amountRequested; }
-        public void setAmountRequested(BigDecimal amountRequested) {
-            this.amountRequested = amountRequested;
-        }
-
-        public BigDecimal getFundedAmount() { return fundedAmount; }
-        public void setFundedAmount(BigDecimal fundedAmount) {
-            this.fundedAmount = fundedAmount;
-        }
-
-        public String getPurpose() { return purpose; }
-        public void setPurpose(String purpose) { this.purpose = purpose; }
-
-        public RequestStatus getStatus() { return status; }
-        public void setStatus(RequestStatus status) { this.status = status; }
-
-        public LocalDate getDeadline() { return deadline; }
-        public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
-
-        public LocalDateTime getCreatedAt() { return createdAt; }
-    }
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005

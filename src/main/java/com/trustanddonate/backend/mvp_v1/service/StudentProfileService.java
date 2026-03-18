@@ -21,32 +21,27 @@ public class StudentProfileService {
         this.userRepo = userRepo;
     }
 
-    public StudentProfile createProfile(String email,
-                                        String fullName,
-                                        String college,
-                                        String course,
-                                        String year,
+    public StudentProfile createOrUpdateProfile(String email, // Identity
+                                        String fullName, // Basic Info
                                         String phone,
-                                        String collegeUpiId,
-                                        String collegeBankAccountDetails) {
-
+                                        String city,
+                                        String state) {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Prevent duplicate profile
-        if(repo.findByUserId(user.getId()).isPresent()){
-            throw new RuntimeException("Profile already exists");
+        // Upsert logic: Find existing profile or create a new one.
+        StudentProfile profile = repo.findByUserId(user.getId())
+                .orElse(new StudentProfile());
+
+        // If it's a new profile, associate it with the user.
+        if (profile.getId() == null) {
+            profile.setUser(user);
         }
 
-        StudentProfile profile = new StudentProfile();
-        profile.setUser(user);
         profile.setFullName(fullName);
-        profile.setCollegeName(college);
-        profile.setCourse(course);
-        profile.setYearOfStudy(year);
         profile.setPhoneNumber(phone);
-        profile.setCollegeUpiId(collegeUpiId);
-        profile.setCollegeBankAccountDetails(collegeBankAccountDetails);
+        profile.setCity(city);
+        profile.setState(state);
 
         return repo.save(profile);
     }
@@ -72,12 +67,9 @@ public StudentProfileResponse getMyProfile(String email){
 
     response.setProfileCompleted(true);
     response.setFullName(profile.getFullName());
-    response.setCollegeName(profile.getCollegeName());
-    response.setCourse(profile.getCourse());
-    response.setYearOfStudy(profile.getYearOfStudy());
     response.setPhoneNumber(profile.getPhoneNumber());
-    response.setCollegeUpiId(profile.getCollegeUpiId());
-    response.setCollegeBankAccountDetails(profile.getCollegeBankAccountDetails());
+    response.setCity(profile.getCity());
+    response.setState(profile.getState());
 
     return response;
 }

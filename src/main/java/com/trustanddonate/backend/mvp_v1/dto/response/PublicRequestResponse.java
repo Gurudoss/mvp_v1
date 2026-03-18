@@ -10,16 +10,16 @@ public class PublicRequestResponse {
     private String studentFirstName;
     private String collegeName;
     private String course;
+    private String year;
+
     private BigDecimal amountRequested;
     private BigDecimal fundedAmount;
+    
     private String purpose;
     private String status;
     private VerificationBadgeResponse badges;
     private List<RequestTrackingResponse> timeline;
 
-    // STEP 3 (Trust): Direct College Payment Details
-    private String collegeUpiId;
-    private String collegeBankAccountDetails;
     private String paymentDisclaimer;
     private String verificationDisclaimer;
 
@@ -40,6 +40,9 @@ public class PublicRequestResponse {
 
     public String getCourse() { return course; }
     public void setCourse(String course) { this.course = course; }
+    
+    public String getYear() { return year; }
+    public void setYear(String year) { this.year = year; }
 
     public BigDecimal getAmountRequested() { return amountRequested; }
     public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
@@ -58,12 +61,6 @@ public class PublicRequestResponse {
 
     public List<RequestTrackingResponse> getTimeline() { return timeline; }
     public void setTimeline(List<RequestTrackingResponse> timeline) { this.timeline = timeline; }
-
-    public String getCollegeUpiId() { return collegeUpiId; }
-    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
-
-    public String getCollegeBankAccountDetails() { return collegeBankAccountDetails; }
-    public void setCollegeBankAccountDetails(String collegeBankAccountDetails) { this.collegeBankAccountDetails = collegeBankAccountDetails; }
 
     public String getPaymentDisclaimer() { return paymentDisclaimer; }
     public void setPaymentDisclaimer(String paymentDisclaimer) { this.paymentDisclaimer = paymentDisclaimer; }

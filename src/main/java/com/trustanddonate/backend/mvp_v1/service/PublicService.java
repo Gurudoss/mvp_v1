@@ -71,8 +71,11 @@ public class PublicService {
         String[] nameParts = profile.getFullName().split(" ");
         response.setStudentFirstName(nameParts[0]);
 
-        response.setCollegeName(profile.getCollegeName());
-        response.setCourse(profile.getCourse());
+        // Now reading from Request, not Profile
+        response.setCollegeName(request.getCollegeName());
+        response.setCourse(request.getCourse());
+        response.setYear(request.getYear());
+        
         response.setAmountRequested(request.getAmountRequested());
         response.setFundedAmount(request.getFundedAmount());
         response.setPurpose(request.getPurpose());
@@ -87,8 +90,6 @@ public class PublicService {
         response.setBadges(badges);
 
         // STEP 3 (Trust): Add payment details and disclaimers
-        response.setCollegeUpiId(profile.getCollegeUpiId());
-        response.setCollegeBankAccountDetails(profile.getCollegeBankAccountDetails());
         response.setVerificationDisclaimer("Documents verified by platform admin. Fee demand confirmed with the institution.");
         response.setPaymentDisclaimer("Payment goes directly to the institution. Trust & Donate does not hold funds. Student uploads fee receipt after funding is complete.");
 

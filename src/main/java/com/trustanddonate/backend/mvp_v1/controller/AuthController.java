@@ -67,13 +67,7 @@ public class AuthController {
             @RequestBody LoginRequest request,
             HttpServletResponse response
     ) {
-        try{
-        LoginResponse tokens =
-                authService.login(
-                        request.getEmail(),
-                        request.getPassword()
-                );
-
+        LoginResponse tokens = authService.login(request.getEmail(), request.getPassword());
         Cookie cookie = new Cookie("refreshToken", tokens.getRefreshToken());
         cookie.setHttpOnly(true);
         cookie.setSecure(secureCookie); // Configurable for prod
@@ -85,14 +79,6 @@ public class AuthController {
         return ResponseEntity.ok(
                 new LoginResponse(tokens.getAccessToken(), null)
         );
-        }
-catch (RuntimeException ex) {
-
-        // THIS is the key fix
-        return ResponseEntity
-                .status(401)
-                .body(java.util.Map.of("error", "Invalid email or password"));
-    }
     }
 
     // REFRESH (ROTATION)
@@ -104,11 +90,13 @@ catch (RuntimeException ex) {
         if (token == null) return ResponseEntity.status(401).build();
 
         RefreshToken rt = refreshRepo.findByToken(token)
-                .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+                .orElse(null);
+
+        if (rt == null) return ResponseEntity.status(401).body(java.util.Map.of("error", "Invalid refresh token"));
 
         if (rt.getExpiry().isBefore(LocalDateTime.now())) {
             refreshRepo.delete(rt);
-            return ResponseEntity.status(401).build();
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "Refresh token expired"));
         }
 
         // ROTATE

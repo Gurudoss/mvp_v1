@@ -33,14 +33,11 @@ public class PublicController {
             @RequestParam("screenshot") MultipartFile screenshot,
             @RequestParam(value = "donorName", required = false) String donorName,
             @RequestParam(value = "donorEmail", required = false) String donorEmail
-    ) {
-        try {
-            long id = publicService.parseRequestId(requestIdString);
-            publicService.submitDonation(id, amount, screenshot, donorName, donorEmail);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            // Return the specific error message to the client
-            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
-        }
+    ) throws Exception {
+        long id = publicService.parseRequestId(requestIdString);
+        publicService.submitDonation(id, amount, screenshot, donorName, donorEmail);
+        // 🔒 SECURITY: Removed local try-catch to prevent information leakage.
+        // GlobalExceptionHandler will now handle any exceptions safely.
+        return ResponseEntity.ok().build();
     }
 }

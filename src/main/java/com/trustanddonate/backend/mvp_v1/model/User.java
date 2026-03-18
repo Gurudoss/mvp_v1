@@ -28,30 +28,18 @@ public class User {
     @Column(nullable = false)
     private int failedLoginAttempts = 0;
 
-    @Column(nullable = false)
-    private boolean accountLocked = false;
-
-    private LocalDateTime lockUntil;
-
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-<<<<<<< HEAD
     // Lock system fields
     @Column(columnDefinition = "BOOLEAN DEFAULT false")
     private boolean accountLocked = false;
 
-    @Column(columnDefinition = "INTEGER DEFAULT 0")
-    private int failedLoginAttempts = 0;
-
     @Column(columnDefinition = "TIMESTAMP")
     private LocalDateTime lockUntil;
 
-    // getters & setters
-    public Long getId() { return id; }
-=======
     // ===== GETTERS / SETTERS =====
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
+
 
     public Long getId() {
         return id;
@@ -73,19 +61,7 @@ public class User {
         this.email = email;
     }
 
-<<<<<<< HEAD
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
-    // Lock system getters & setters
-    public boolean isAccountLocked() { return accountLocked; }
-    public void setAccountLocked(boolean accountLocked) { this.accountLocked = accountLocked; }
-
-    public int getFailedLoginAttempts() { return failedLoginAttempts; }
-    public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
-
-    public LocalDateTime getLockUntil() { return lockUntil; }
-    public void setLockUntil(LocalDateTime lockUntil) { this.lockUntil = lockUntil; }
-=======
     public String getPassword() {
         return password;
     }
@@ -129,5 +105,4 @@ public class User {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
->>>>>>> ca57e1de262be0bb521f6bb246e805e9c12aa005
 }

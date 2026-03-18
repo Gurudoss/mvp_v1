@@ -8,6 +8,7 @@ import com.trustanddonate.backend.mvp_v1.service.StudentProfileService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/student/profile")
@@ -22,25 +23,22 @@ public class StudentProfileController {
         this.currentUserService = currentUserService;
     }
 
-    // CREATE PROFILE
+    // CREATE OR UPDATE PROFILE
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody CreateProfileRequest req) {
+    public ResponseEntity<?> createOrUpdate(@Valid @RequestBody CreateProfileRequest req) {
 
         String email = currentUserService.getCurrentUser().getEmail();
 
-        service.createProfile(
+        service.createOrUpdateProfile(
                 email,
                 req.getFullName(),
-                req.getCollegeName(),
-                req.getCourse(),
-                req.getYearOfStudy(),
                 req.getPhoneNumber(),
-                req.getCollegeUpiId(),
-                req.getCollegeBankAccountDetails()
+                req.getCity(),
+                req.getState()
         );
 
         return ResponseEntity.ok(
-                java.util.Map.of("message", "Profile created"));
+                java.util.Map.of("message", "Profile saved successfully"));
     }
 
     // GET MY PROFILE
