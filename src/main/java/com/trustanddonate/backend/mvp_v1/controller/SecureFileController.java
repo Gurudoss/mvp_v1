@@ -1,4 +1,4 @@
-package com.trustanddonate.backend.mvp_v1.config;
+package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
@@ -75,6 +75,9 @@ public class SecureFileController {
         if (isAuthorizedForRequestDocument(fileName, user)) return true;
         if (isAuthorizedForDonationScreenshot(fileName, user)) return true;
         if (isAuthorizedForCompletionReceipt(fileName, user)) return true;
+        if (isAuthorizedForProfilePhoto(fileName, user)) return true;
+        if (isAuthorizedForFeeStructure(fileName, user)) return true;
+        if (isAuthorizedForCollegeNotice(fileName, user)) return true;
 
         // 4. Fallback: If file exists on disk but is not linked in DB (Orphaned file), deny access.
         return false;
@@ -119,6 +122,47 @@ public class SecureFileController {
             return true;
         }
         // Otherwise, only the student who owns the request can see it before completion.
+        return user != null && req.getStudent().getId().equals(user.getId());
+    }
+
+    /**
+     * Checks authorization for the student's profile photo.
+     * STRATEGY: Public if the request is VERIFIED (Transparency), otherwise private.
+     */
+    private boolean isAuthorizedForProfilePhoto(String fileName, User user) {
+        // Note: Ensure StudentRequestRepository has findByProfilePhotoPath defined.
+        Optional<StudentRequest> requestOpt = requestRepo.findByProfilePhotoPath(fileName);
+        if (requestOpt.isEmpty()) return false;
+
+        StudentRequest req = requestOpt.get();
+
+        boolean isPublic = req.getStatus() == RequestStatus.VERIFIED || req.getStatus() == RequestStatus.FUNDED || req.getStatus() == RequestStatus.DISBURSED || req.getStatus() == RequestStatus.COMPLETED;
+        return isPublic || (user != null && req.getStudent().getId().equals(user.getId()));
+    }
+
+    /**
+     * Checks authorization for the fee structure document.
+     * STRATEGY: Private. Only the Student and Admin can see this.
+     */
+    private boolean isAuthorizedForFeeStructure(String fileName, User user) {
+        // Note: Ensure StudentRequestRepository has findByFeeStructurePath defined.
+        Optional<StudentRequest> requestOpt = requestRepo.findByFeeStructurePath(fileName);
+        if (requestOpt.isEmpty()) return false;
+
+        StudentRequest req = requestOpt.get();
+        return user != null && req.getStudent().getId().equals(user.getId());
+    }
+
+    /**
+     * Checks authorization for the college notice / fee portal receipt.
+     * STRATEGY: Private. Only the Student and Admin can see this.
+     */
+    private boolean isAuthorizedForCollegeNotice(String fileName, User user) {
+        // Note: Ensure StudentRequestRepository has findByCollegeNoticePath defined.
+        Optional<StudentRequest> requestOpt = requestRepo.findByCollegeNoticePath(fileName);
+        if (requestOpt.isEmpty()) return false;
+
+        StudentRequest req = requestOpt.get();
         return user != null && req.getStudent().getId().equals(user.getId());
     }
 }

@@ -26,6 +26,9 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("student_requests", "fee_demand_letter_verified", "BOOLEAN DEFAULT FALSE");
         ensureColumn("student_requests", "identity_checked", "BOOLEAN DEFAULT FALSE");
         ensureColumn("student_requests", "guardian_contacted", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "is_parent_verified", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "is_student_verified", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "is_college_verified", "BOOLEAN DEFAULT FALSE");
         ensureColumn("student_requests", "fee_receipt_path", "VARCHAR(500)");
         ensureColumn("student_requests", "receipt_uploaded_by", "VARCHAR(255)");
         ensureColumn("student_requests", "completion_thank_you_message", "VARCHAR(1000)");
@@ -36,18 +39,55 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("student_requests", "course", "VARCHAR(255)");
         ensureColumn("student_requests", "year", "VARCHAR(50)");
         ensureColumn("student_requests", "student_id_number", "VARCHAR(100)");
-        // ensureColumn("student_requests", "college_city", "VARCHAR(100)"); // Removed from model
-        // ensureColumn("student_requests", "total_fees", "DECIMAL(12,2)"); // Removed from model
-        // ensureColumn("student_requests", "payment_method", "VARCHAR(50)"); // Removed from model
-        // ensureColumn("student_requests", "college_upi_id", "VARCHAR(255)"); // Removed from model
-        // ensureColumn("student_requests", "college_bank_account_details", "VARCHAR(500)"); // Removed from model
+        
+        // Enhanced fields for Trust (Identity & Family)
+        ensureColumn("student_requests", "age", "INT");
+        ensureColumn("student_requests", "phone_number", "VARCHAR(20)");
+        ensureColumn("student_requests", "guardian_name", "VARCHAR(255)");
+        ensureColumn("student_requests", "guardian_phone_number", "VARCHAR(20)");
+        ensureColumn("student_requests", "linked_in_profile", "VARCHAR(255)");
+        ensureColumn("student_requests", "contact_consent", "BOOLEAN DEFAULT FALSE");
+
+        // College Verification & Payment
+        ensureColumn("student_requests", "total_fees", "DECIMAL(12,2)");
+        ensureColumn("student_requests", "college_payment_type", "VARCHAR(50)");
+        ensureColumn("student_requests", "college_payment_details", "TEXT");
+        ensureColumn("student_requests", "fee_structure_path", "VARCHAR(500)");
+        ensureColumn("student_requests", "college_website", "VARCHAR(255)");
+        ensureColumn("student_requests", "college_contact_number", "VARCHAR(50)");
+        ensureColumn("student_requests", "college_bank_name", "VARCHAR(255)");
+        ensureColumn("student_requests", "college_account_number", "VARCHAR(100)");
+        ensureColumn("student_requests", "college_ifsc", "VARCHAR(20)");
+        ensureColumn("student_requests", "college_upi_id", "VARCHAR(255)");
+        ensureColumn("student_requests", "college_notice_path", "VARCHAR(500)");
+        ensureColumn("student_requests", "college_payment_link", "VARCHAR(500)");
         
         // Text fields for Story
-        // fixPostgresTextType("student_requests", "family_background"); // Removed from model
-        // fixPostgresTextType("student_requests", "consequence"); // Removed from model
+        ensureColumn("student_requests", "family_background", "TEXT");
+        ensureColumn("student_requests", "consequence", "TEXT");
+        ensureColumn("student_requests", "verification_notes", "TEXT");
+        
+        // Profile Photo for Campaign
+        ensureColumn("student_requests", "profile_photo_path", "VARCHAR(500)");
+
         ensureColumn("student_requests", "declaration_confirmed", "BOOLEAN DEFAULT FALSE");
 
+        // Fraud Detection Flags
+        ensureColumn("student_requests", "duplicate_phone_flag", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "duplicate_document_flag", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "suspicious_activity_flag", "BOOLEAN DEFAULT FALSE");
+
+        // 🔹 Status & Admin Workflow Fields (Ensuring Completeness)
+        ensureColumn("student_requests", "rejection_reason", "VARCHAR(500)");
+        ensureColumn("student_requests", "verified_at", "TIMESTAMP");
+        ensureColumn("student_requests", "verified_by", "VARCHAR(255)");
+        ensureColumn("student_requests", "disbursed", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("student_requests", "disbursed_at", "TIMESTAMP");
+        ensureColumn("student_requests", "payment_proof", "VARCHAR(500)"); // Admin's proof of disbursement
+        ensureColumn("student_requests", "urgency", "VARCHAR(50)");
+
         // Fix 'donations' table
+        ensureColumn("donations", "transaction_id", "VARCHAR(255)"); // 🔹 Donor: Transaction Tracking
         ensureColumn("donations", "payment_screenshot_path", "VARCHAR(255)");
         ensureColumn("donations", "verified", "BOOLEAN DEFAULT FALSE");
         ensureColumn("donations", "anonymous_donor_name", "VARCHAR(255)");
@@ -55,6 +95,13 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         ensureColumn("donations", "razorpay_order_id", "VARCHAR(255)");
         ensureColumn("donations", "razorpay_payment_id", "VARCHAR(255)");
         
+        // 🔹 Donor / User Verification
+        ensureColumn("users", "is_verified_donor", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("users", "phone_verified", "BOOLEAN DEFAULT FALSE");
+        ensureColumn("users", "phone_number", "VARCHAR(20)");
+        ensureColumn("users", "preferred_course", "VARCHAR(255)");
+        ensureColumn("users", "preferred_location", "VARCHAR(255)");
+
         // Add new fields to 'student_profiles' for basic identity
         ensureColumn("student_profiles", "city", "VARCHAR(100)");
         ensureColumn("student_profiles", "state", "VARCHAR(100)");
@@ -63,6 +110,8 @@ public class DatabaseSchemaFixer implements CommandLineRunner {
         fixPostgresTextType("student_requests", "purpose");
         fixPostgresTextType("users", "name");
         fixPostgresTextType("users", "email");
+        fixPostgresTextType("student_requests", "family_background");
+        fixPostgresTextType("student_requests", "consequence");
 
         // Fix 'admin_verified' column not-null constraint issue
         fixAdminVerifiedColumn();

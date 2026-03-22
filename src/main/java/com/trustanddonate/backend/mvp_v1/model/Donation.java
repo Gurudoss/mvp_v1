@@ -22,6 +22,10 @@ public class Donation {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
+    // 🔹 Transaction Data
+    @Column(name = "transaction_id", unique = true)
+    private String transactionId;
+
     private LocalDateTime donatedAt = LocalDateTime.now();
 
     // STEP 3: Concierge MVP fields
@@ -48,7 +52,12 @@ public class Donation {
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
 
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+
     public LocalDateTime getDonatedAt() { return donatedAt; }
+
+    public LocalDateTime getCreatedAt() { return donatedAt; }
 
     public String getPaymentScreenshotPath() { return paymentScreenshotPath; }
     public void setPaymentScreenshotPath(String paymentScreenshotPath) { this.paymentScreenshotPath = paymentScreenshotPath; }

@@ -2,9 +2,9 @@
 # Trust & Donate - Education Crowdfunding Platform (MVP)
 
 ## Overview
-Trust & Donate is a backend platform designed to facilitate verified educational crowdfunding. It connects students in need with donors while ensuring transparency and trust. The platform acts as a facilitator, verifying student requests and ensuring funds are directed to educational institutions.
+Trust & Donate is a backend platform designed to facilitate verified educational crowdfunding. It connects students in need with donors while ensuring transparency and trust. The platform acts as a facilitator, verifying student requests and ensuring funds are directed to the student's educational institution.
 
-## Core Features
+## Architecture & Core Features
 
 ### Architecture Note
 This project is a **backend-only** application that provides a REST API. It does not include any user interface (UI) code. A separate frontend application (e.g., a web app built with React, Vue, or Angular, or a mobile app) is required to interact with this API. The visual presentation, including responsiveness and alignment on different devices (PC, tablet, mobile), must be handled by the frontend client.
@@ -27,23 +27,51 @@ The platform provides end-to-end tracking of each funding request. The status tr
 *   `COMPLETED`: The student has uploaded the final fee payment receipt and a thank-you message, successfully closing the trust loop.
 *   `EXPIRED`: The request's funding deadline has passed, and it was not fully funded. This is handled by an automated nightly task.
 
+### 4. Data Models
+The platform is built on three core data models to manage the entire crowdfunding lifecycle.
+
+#### 1. Student Data (Full Structure)
+This model captures all information related to a student's funding request.
+
+*   **Basic Info:** `full_name`, `age`, `phone` (private), `email`.
+*   **Family Info:** `parent_name`, `parent_phone` (private).
+*   **Education Info:** `college_name`, `course`, `year`, `student_id_number`.
+*   **Fee Info (CORE):** `total_fee`, `pending_amount`, `deadline_date`, `fee_structure_file` (PDF/image).
+*   **College Payment Info:** `college_payment_type` (bank/link), `college_payment_details`, `college_website`, `college_contact`.
+*   **Proof Section:** `college_id_card`, `admission_letter`, `fee_receipt`, `video_proof`.
+*   **Story:** A detailed narrative including background and consequences if not funded.
+*   **Verification (ADMIN CONTROL):** `is_student_verified`, `is_parent_verified`, `is_college_verified`, `verification_notes`.
+*   **Status:** `funding_status` (pending/partial/completed), `amount_raised`.
+
+#### 2. Donor Data (Smart & Clean)
+This model focuses on donor activity and transaction history.
+
+*   **Basic Info:** `donor_id`, `name`, `phone` (OTP verified), `email`.
+*   **Activity:** `total_donated_amount`, `students_supported_count`.
+*   **Transaction Data:** `transaction_id`, `student_id` (linked), `amount_paid`, `payment_proof` (receipt upload), `payment_date`.
+*   **Trust Layer:** `is_verified_donor` flag.
+
+#### 3. Admin Data (Full Control System)
+This model provides administrators with the tools for management and oversight.
+
+*   **Admin Profile:** `admin_id`, `name`, `role` (super admin/verifier/support).
+*   **Student Management:** Full access to view, approve, reject, and edit student data.
+*   **Verification Logs:** A complete audit trail of all verification actions (`student_id`, `verified_by`, `verification_type`, `timestamp`).
+*   **Fraud Detection Flags:** `duplicate_phone_flag`, `duplicate_document_flag`, `suspicious_activity_flag`.
+*   **Transactions Monitoring:** View all donor payments and match them to student funding.
+*   **Dashboard Metrics:** Aggregated data for `Total students`, `Total funded`, `Total money flow`, `Pending cases`.
+
 ### 3. Application Workflow
 The platform is designed around three core user journeys, each optimized for speed, clarity, and trust.
 
 #### 1. The Student Journey: Creating a Request (Goal: < 3 minutes)
-The student form is designed to be simple and fast, collecting only the essential information for a campaign.
-
-**Form Fields:**
-*   **Education:** College Name, Course, Year, Register/Roll Number.
-*   **Funding:** Amount Needed, Deadline.
-*   **Story:** A brief reason for the request (max 200 words).
-*   **Documents:** Upload Fee Structure and Student ID/Admission Proof (2 required documents, max 2MB each).
-*   **Declaration:** Checkboxes confirming information is true and that funds go directly to the college.
+The student form is designed to be comprehensive, collecting all essential information for a high-trust campaign. This includes personal, family, education, fee, and college payment details, along with a personal story and supporting documents.
 
 **Process:**
 1.  Student fills the single-page form.
 2.  On submission, the request is saved with status `CREATED`.
 3.  The student can edit or delete the request only while the status is `CREATED`.
+4.  Automated fraud checks (`duplicate_phone_flag`, etc.) are run in the background.
 
 #### 2. The Admin Journey: Verification Panel (Goal: < 1 minute decision)
 The admin panel is optimized for quick and accurate decision-making.
@@ -53,10 +81,11 @@ The admin panel is optimized for quick and accurate decision-making.
 *   Clicking a request opens a detailed view showing all submitted data, document previews, and the student's contact information.
 
 **Verification Checklist:**
-*   `[ ] Identity Checked`
-*   `[ ] College Verified`
-*   `[ ] Fee Verified`
-*   `[ ] Student Contacted`
+*   `[ ] Identity Checked` (`identityChecked`)
+*   `[ ] College Confirmed` (`collegeConfirmed`)
+*   `[ ] Fee Demand Verified` (`feeDemandLetterVerified`)
+*   `[ ] Guardian Contacted` (`guardianContacted`)
+*   `[ ] Parent Verified` (`parentVerified`)
 
 **Actions:**
 *   **Approve:** Changes status to `VERIFIED` and makes the request public. The request is locked from student edits.
@@ -70,7 +99,7 @@ The public request page is designed to build immediate trust and encourage donat
 *   **Top Section:** Partial Name (e.g., "Rahul K."), College, Course, and a clear Progress Bar showing Goal vs. Raised.
 *   **Trust Section:** Prominent verification badges: `✔ Student Verified`, `✔ Documents Verified`, `✔ College Verified`.
 *   **Story:** The student's short, compelling reason.
-*   **Proof:** Blurred previews of the Fee Receipt and Student ID to prove their existence without revealing sensitive data.
+*   **Proof:** Secure links to public-facing proof documents like a video appeal or the final completion receipt. Private documents are never exposed.
 *   **Payment Info:** A clear statement: "Funds go directly to the college."
 *   **Donation Box:** Simple amount entry with a breakdown of platform/gateway fees.
 
@@ -83,7 +112,7 @@ The core flow is simple and transparent:
 5.  **If `fundedAmount` >= `amountNeeded`** → Status becomes `FUNDED`.
 6.  The full lifecycle is detailed in the "Request Status Lifecycle" section above.
 
-### 4. Trust Rules & MVP Principles
+### 5. Trust Rules & MVP Principles
 *   **Mandatory Trust Rules:**
     *   Never show full personal data to the public.
     *   Always show verification badges on donor-facing pages.
@@ -94,7 +123,7 @@ The core flow is simple and transparent:
     *   Only 2 documents are required to create a request.
     *   Verification of students and donations is a manual admin process.
 
-### 5. Automated Tasks
+### 6. Automated Tasks
 *   **Request Expiration:** A nightly scheduled task (`@Scheduled`) finds all `VERIFIED` requests where the deadline has passed and moves them to the `EXPIRED` status.
 
 ## Technical Stack
@@ -168,31 +197,42 @@ The application can be configured through `src/main/resources/application.proper
 *   `POST /auth/login`: Login and get JWT.
 *   `POST /auth/refresh`: Refresh access token.
 
-#### Public (No Auth Required)
-*   `GET /public/request/{id}`: View the full public details of a single request, including its tracking timeline and completion proof.
-*   `POST /public/request/{id}/donate`: Submit proof of an offline donation for a request.
+#### Public (Open Access)
+*   `GET /public/request/{requestIdString}`: View the public details of a single request.
+*   `POST /public/request/{requestIdString}/donate`: Submit proof of an offline donation for a request.
 *   `GET /files/{filename}`: Access uploaded files. Access is controlled by user role and ownership (e.g., only an admin or the file's owner can view private documents).
 
-#### Payment (Authenticated User)
-*   `POST /payment/create-order`: Creates a Razorpay order for an online donation.
-*   `POST /payment/verify`: Verifies the Razorpay payment signature and records the donation.
-
+#### Payment (Authenticated User - *Currently Not Implemented*)
+*   `POST /payment/create-order`: Creates a Razorpay order for an online donation (TODO).
+*   `POST /payment/verify`: Verifies the Razorpay payment signature and records the donation (TODO).
 
 #### Student (Role: `STUDENT`)
 *   `POST /student/profile`: Create/Update basic identity profile.
+*   `GET /student/profile/me`: Get the current student's profile.
 *   `POST /student/request`: Create a new, detailed funding request.
 *   `GET /student/request`: Get all requests for the logged-in student.
-*   `DELETE /student/request/{id}`: Delete a request (only allowed if status is `CREATED`).
+*   `GET /student/request/{id}`: Get a single request by ID.
+*   `GET /student/request/{id}/tracking`: Get the tracking history for a request.
+*   `DELETE /student/request/{requestId}`: Delete a request (only allowed if status is `CREATED`).
 *   `POST /student/request/{id}/upload-receipt`: Submit completion proof (fee receipt).
+
+#### Donor (Role: `DONOR`)
+*   `GET /donor/requests`: Search for verified requests with filters.
+*   `GET /donor/request/{id}`: Get a single verified request by ID.
+*   `GET /donor/request/{id}/tracking`: Get the tracking history for a request.
+*   `POST /donor/fund/{requestId}`: Fund a request (used for internal tracking, not direct payment).
 
 #### Admin (Role: `ADMIN`)
 *   `GET /admin/requests`: List all requests.
+*   `GET /admin/request/{id}`: Get full details of a single request.
+*   `GET /admin/request/{id}/tracking`: Get the tracking history for a request.
 *   `POST /admin/verify/{id}`: Verify a request.
 *   `POST /admin/reject/{id}`: Reject a `CREATED` request with a reason.
 *   `GET /admin/donations/unverified`: Get a list of all donations awaiting verification.
 *   `POST /admin/donations/{donationId}/verify`: Verify a submitted donation proof. This updates the request's funded amount.
 *   `POST /admin/request/{requestId}/transfer-complete`: Mark a `FUNDED` request as `DISBURSED`.
 *   `POST /admin/request/{requestId}/update`: Post a general message to a request's public timeline.
+*   `GET /admin/audit-logs`: View the admin action audit log.
 
 ## Setup & Run
 1.  **Prerequisites:** Java 17+, Maven.
@@ -204,6 +244,4 @@ The application can be configured through `src/main/resources/application.proper
     *   (Optional) Change the `file.upload.dir` to a desired absolute path.
 4.  **Build the project:** `mvn clean install`.
 5.  **Run the application:** `mvn spring-boot:run`.
-6.  **First Login:** The application will start on `http://localhost:8080`. A default admin user is created with email `admin@trustanddonate.com` and password `admin123`. It is critical to change this password in a production environment.
- 
- 
+6.  **First Login:** The application will start on `http://localhost:8080`. It is critical to change this password in a production environment.

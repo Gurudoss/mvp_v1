@@ -30,11 +30,13 @@ public class FileStorageService {
             "application/pdf",
             "image/jpeg",
             "image/jpg",
-            "image/png"
+            "image/png",
+            "video/mp4",
+            "video/webm"
     );
 
     // 🔒 MAX FILE SIZE (10MB)
-    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+    private static final long MAX_FILE_SIZE = 50 * 1024 * 1024; // Increased to 50MB for Video
 
     public String saveFile(MultipartFile file) throws Exception {
 
@@ -51,7 +53,7 @@ public class FileStorageService {
         // 🔒 SECURITY CHECK 3: Validate file type (MIME type + Magic Numbers)
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("Invalid file type. Only PDF, JPG, JPEG, and PNG files are allowed");
+            throw new IllegalArgumentException("Invalid file type. Only PDF, JPG, PNG, and MP4/WebM videos are allowed");
         }
 
         validateMagicNumber(file);
@@ -128,6 +130,8 @@ public class FileStorageService {
             if (isJpeg(header)) return;
             if (isPng(header)) return;
             if (isPdf(header)) return;
+            if (isMp4(header)) return;
+            if (isWebM(header)) return;
 
             throw new IllegalArgumentException("File content does not match the allowed extension (Spoofing attempt detected).");
         }
@@ -145,6 +149,18 @@ public class FileStorageService {
     private boolean isPdf(byte[] header) {
         return header[0] == (byte) 0x25 && header[1] == (byte) 0x50 &&
                header[2] == (byte) 0x44 && header[3] == (byte) 0x46;
+    }
+
+    private boolean isMp4(byte[] header) {
+        // MP4 signature 'ftyp' usually appears at offset 4
+        return header[4] == (byte) 0x66 && header[5] == (byte) 0x74 &&
+               header[6] == (byte) 0x79 && header[7] == (byte) 0x70;
+    }
+
+    private boolean isWebM(byte[] header) {
+        // EBML ID for WebM is 1A 45 DF A3
+        return header[0] == (byte) 0x1A && header[1] == (byte) 0x45 &&
+               header[2] == (byte) 0xDF && header[3] == (byte) 0xA3;
     }
 
     public Resource loadFileAsResource(String fileName) {

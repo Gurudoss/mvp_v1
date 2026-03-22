@@ -33,6 +33,10 @@ public class StudentRequest {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amountRequested;
 
+    // 1️⃣ Basic Identity (Snapshot)
+    private Integer age;
+    private String phoneNumber;
+
     // 1️⃣ Education Details (Moved from Profile)
     private String collegeName;
     private String course;
@@ -42,11 +46,41 @@ public class StudentRequest {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal fundedAmount = BigDecimal.ZERO;
 
+    // 4️⃣ Fee Details Context
+    @Column(precision = 12, scale = 2)
+    private BigDecimal totalFees;
+    private String feeStructurePath; // 🔹 Fee Info: Explicit file for fee structure
+
+    // 5️⃣ College Verification & Payment
+    private String collegePaymentType; // "BANK" or "LINK" or "UPI"
+    @Column(columnDefinition = "TEXT")
+    private String collegePaymentDetails; // Generic text field for details
+    private String collegeWebsite;
+    private String collegeContactNumber;
+    private String collegeBankName;
+    private String collegeAccountNumber;
+    private String collegeIfsc;
+    private String collegeUpiId;
+    private String linkedInProfile; // Added per requirement
+    private String collegePaymentLink;
+    private String collegeNoticePath; // 🔹 Verification: College Notice / Fee Portal Receipt
+
+    // 📷 Profile Photo (Optional but powerful)
+    private String profilePhotoPath;
+
+    // 8️⃣ Story / Context
     @Column(nullable = false, columnDefinition = "TEXT")
     private String purpose; // Reason for request
+    @Column(columnDefinition = "TEXT")
+    private String familyBackground;
+    @Column(columnDefinition = "TEXT")
+    private String consequence;
 
     // Section 5: Declaration
     private boolean declarationConfirmed;
+    
+    // Consents
+    private Boolean contactConsent; // Added per requirement
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -85,10 +119,26 @@ public class StudentRequest {
     private boolean feeDemandLetterVerified;
     private boolean identityChecked;
     private boolean guardianContacted;
+    
+    // Admin Flags (Specific naming from requirement)
+    private Boolean isStudentVerified;
+    private Boolean isParentVerified;
+    private Boolean isCollegeVerified;
+
+    private String guardianName;
+    private String guardianPhoneNumber;
 
     // URGENCY
     @Enumerated(EnumType.STRING)
     private UrgencyLevel urgency;
+
+    // 🛡️ FRAUD DETECTION FLAGS (Admin Data)
+    private boolean duplicatePhoneFlag;
+    private boolean duplicateDocumentFlag;
+    private boolean suspiciousActivityFlag;
+
+    @Column(columnDefinition = "TEXT")
+    private String verificationNotes; // 🔹 Admin Verification Notes
 
     // DOCUMENTS
     @OneToMany(
@@ -306,10 +356,84 @@ public class StudentRequest {
     public boolean isGuardianContacted() {
         return guardianContacted;
     }
+    
+    // Mapped parentVerified to isParentVerified for backward compatibility if needed, 
+    // or just use the new fields.
+    public void setParentVerified(boolean parentVerified) { this.isParentVerified = parentVerified; }
+    public boolean isParentVerified() { return isParentVerified != null && isParentVerified; }
+
+    public Boolean getIsStudentVerified() { return isStudentVerified; }
+    public void setIsStudentVerified(Boolean isStudentVerified) { this.isStudentVerified = isStudentVerified; }
+
+    public Boolean getIsParentVerified() { return isParentVerified; }
+    public void setIsParentVerified(Boolean isParentVerified) { this.isParentVerified = isParentVerified; }
+
+    public Boolean getIsCollegeVerified() { return isCollegeVerified; }
+    public void setIsCollegeVerified(Boolean isCollegeVerified) { this.isCollegeVerified = isCollegeVerified; }
+
+    public String getLinkedInProfile() { return linkedInProfile; }
+    public void setLinkedInProfile(String linkedInProfile) { this.linkedInProfile = linkedInProfile; }
+
+    public Boolean getContactConsent() { return contactConsent; }
+    public void setContactConsent(Boolean contactConsent) { this.contactConsent = contactConsent; }
 
     public void setGuardianContacted(boolean guardianContacted) {
         this.guardianContacted = guardianContacted;
     }
+    
+    public String getGuardianName() { return guardianName; }
+    public void setGuardianName(String guardianName) { this.guardianName = guardianName; }
+    
+    public String getGuardianPhoneNumber() { return guardianPhoneNumber; }
+    public void setGuardianPhoneNumber(String guardianPhoneNumber) { this.guardianPhoneNumber = guardianPhoneNumber; }
+
+    public Integer getAge() { return age; }
+    public void setAge(Integer age) { this.age = age; }
+
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public BigDecimal getTotalFees() { return totalFees; }
+    public void setTotalFees(BigDecimal totalFees) { this.totalFees = totalFees; }
+
+    public String getCollegePaymentType() { return collegePaymentType; }
+    public void setCollegePaymentType(String collegePaymentType) { this.collegePaymentType = collegePaymentType; }
+
+    public String getCollegePaymentDetails() { return collegePaymentDetails; }
+    public void setCollegePaymentDetails(String collegePaymentDetails) { this.collegePaymentDetails = collegePaymentDetails; }
+
+    public String getCollegeWebsite() { return collegeWebsite; }
+    public void setCollegeWebsite(String collegeWebsite) { this.collegeWebsite = collegeWebsite; }
+
+    public String getCollegeContactNumber() { return collegeContactNumber; }
+    public void setCollegeContactNumber(String collegeContactNumber) { this.collegeContactNumber = collegeContactNumber; }
+
+    public String getCollegeBankName() { return collegeBankName; }
+    public void setCollegeBankName(String collegeBankName) { this.collegeBankName = collegeBankName; }
+
+    public String getCollegeAccountNumber() { return collegeAccountNumber; }
+    public void setCollegeAccountNumber(String collegeAccountNumber) { this.collegeAccountNumber = collegeAccountNumber; }
+
+    public String getCollegeIfsc() { return collegeIfsc; }
+    public void setCollegeIfsc(String collegeIfsc) { this.collegeIfsc = collegeIfsc; }
+
+    public String getCollegeUpiId() { return collegeUpiId; }
+    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
+
+    public String getCollegePaymentLink() { return collegePaymentLink; }
+    public void setCollegePaymentLink(String collegePaymentLink) { this.collegePaymentLink = collegePaymentLink; }
+
+    public String getCollegeNoticePath() { return collegeNoticePath; }
+    public void setCollegeNoticePath(String collegeNoticePath) { this.collegeNoticePath = collegeNoticePath; }
+
+    public String getProfilePhotoPath() { return profilePhotoPath; }
+    public void setProfilePhotoPath(String profilePhotoPath) { this.profilePhotoPath = profilePhotoPath; }
+
+    public String getFamilyBackground() { return familyBackground; }
+    public void setFamilyBackground(String familyBackground) { this.familyBackground = familyBackground; }
+
+    public String getConsequence() { return consequence; }
+    public void setConsequence(String consequence) { this.consequence = consequence; }
 
     public String getCollegeName() { return collegeName; }
     public void setCollegeName(String collegeName) { this.collegeName = collegeName; }
@@ -325,4 +449,16 @@ public class StudentRequest {
 
     public boolean isDeclarationConfirmed() { return declarationConfirmed; }
     public void setDeclarationConfirmed(boolean declarationConfirmed) { this.declarationConfirmed = declarationConfirmed; }
+
+    public String getFeeStructurePath() { return feeStructurePath; }
+    public void setFeeStructurePath(String feeStructurePath) { this.feeStructurePath = feeStructurePath; }
+
+    public boolean isDuplicatePhoneFlag() { return duplicatePhoneFlag; }
+    public void setDuplicatePhoneFlag(boolean duplicatePhoneFlag) { this.duplicatePhoneFlag = duplicatePhoneFlag; }
+    public boolean isDuplicateDocumentFlag() { return duplicateDocumentFlag; }
+    public void setDuplicateDocumentFlag(boolean duplicateDocumentFlag) { this.duplicateDocumentFlag = duplicateDocumentFlag; }
+    public boolean isSuspiciousActivityFlag() { return suspiciousActivityFlag; }
+    public void setSuspiciousActivityFlag(boolean suspiciousActivityFlag) { this.suspiciousActivityFlag = suspiciousActivityFlag; }
+    public String getVerificationNotes() { return verificationNotes; }
+    public void setVerificationNotes(String verificationNotes) { this.verificationNotes = verificationNotes; }
 }

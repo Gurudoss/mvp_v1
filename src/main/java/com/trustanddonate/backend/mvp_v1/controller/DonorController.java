@@ -40,7 +40,7 @@ public class DonorController {
         this.currentUserService = currentUserService;
         this.trackingService = trackingService;
     }
-
+    
 
     // VERIFIED ONLY + DTO
 
@@ -84,6 +84,12 @@ public ResponseEntity<?> donorTracking(@PathVariable Long id) {
     return ResponseEntity.ok(trackingService.getTracking(req));
 }
 
+    // 📜 MY DONATIONS (Matches GET /api/donor/my-donations)
+    @GetMapping("/my-donations")
+    public ResponseEntity<?> myDonations() {
+        var donor = currentUserService.getCurrentUser();
+        return ResponseEntity.ok(donorService.getDonorImpactData(donor).getDonationHistory());
+    }
 
 
 
@@ -107,5 +113,18 @@ public ResponseEntity<?> donorTracking(@PathVariable Long id) {
                         )
                 )
         );
+    }
+
+    // 📸 UPLOAD PROOF (Matches POST /api/donor/request/{id}/upload-proof)
+    @PostMapping("/request/{id}/upload-proof")
+    public ResponseEntity<?> uploadProof(
+            @PathVariable Long id,
+            @RequestParam("amount") BigDecimal amount,
+            @RequestParam("transactionId") String transactionId,
+            @RequestParam("paymentProof") org.springframework.web.multipart.MultipartFile paymentProof
+    ) throws Exception {
+        var donor = currentUserService.getCurrentUser();
+        donorService.submitDonationProof(id, amount, transactionId, paymentProof, donor);
+        return ResponseEntity.ok(Map.of("message", "Proof uploaded"));
     }
 }

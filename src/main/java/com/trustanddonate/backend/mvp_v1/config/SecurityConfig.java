@@ -148,7 +148,7 @@ public class SecurityConfig {
         config.setAllowedOrigins(allowedOrigins);
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "Cookie", "Idempotency-Key"));
+        config.setAllowedHeaders(List.of("Authorization", "Cache-Control", "Content-Type", "Cookie", "Idempotency-Key", "X-Requested-With"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =

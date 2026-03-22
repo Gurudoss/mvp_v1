@@ -1,34 +1,32 @@
 package com.trustanddonate.backend.mvp_v1.dto.response;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
-// STEP 1 & 5: DTO for the Public Request Page
 public class PublicRequestResponse {
 
-    private String requestIdString; // e.g., REQ-1042
+    private String requestIdString;
     private String studentFirstName;
     private String collegeName;
     private String course;
     private String year;
-
+    private BigDecimal totalFees;
+    private LocalDate deadline;
     private BigDecimal amountRequested;
     private BigDecimal fundedAmount;
-    
     private String purpose;
     private String status;
     private VerificationBadgeResponse badges;
-    private List<RequestTrackingResponse> timeline;
-
-    private String paymentDisclaimer;
     private String verificationDisclaimer;
-
-    // STEP 5: Student Completion Proof
+    private String paymentDisclaimer;
+    private List<RequestTrackingResponse> timeline;
     private String completionThankYouMessage;
     private String completionFeeReceiptUrl;
-    private String completionProofUrl;
+    private String profilePhotoUrl;
 
     // Getters and Setters
+
     public String getRequestIdString() { return requestIdString; }
     public void setRequestIdString(String requestIdString) { this.requestIdString = requestIdString; }
 
@@ -40,9 +38,15 @@ public class PublicRequestResponse {
 
     public String getCourse() { return course; }
     public void setCourse(String course) { this.course = course; }
-    
+
     public String getYear() { return year; }
     public void setYear(String year) { this.year = year; }
+
+    public BigDecimal getTotalFees() { return totalFees; }
+    public void setTotalFees(BigDecimal totalFees) { this.totalFees = totalFees; }
+
+    public LocalDate getDeadline() { return deadline; }
+    public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
 
     public BigDecimal getAmountRequested() { return amountRequested; }
     public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
@@ -59,14 +63,14 @@ public class PublicRequestResponse {
     public VerificationBadgeResponse getBadges() { return badges; }
     public void setBadges(VerificationBadgeResponse badges) { this.badges = badges; }
 
-    public List<RequestTrackingResponse> getTimeline() { return timeline; }
-    public void setTimeline(List<RequestTrackingResponse> timeline) { this.timeline = timeline; }
+    public String getVerificationDisclaimer() { return verificationDisclaimer; }
+    public void setVerificationDisclaimer(String verificationDisclaimer) { this.verificationDisclaimer = verificationDisclaimer; }
 
     public String getPaymentDisclaimer() { return paymentDisclaimer; }
     public void setPaymentDisclaimer(String paymentDisclaimer) { this.paymentDisclaimer = paymentDisclaimer; }
 
-    public String getVerificationDisclaimer() { return verificationDisclaimer; }
-    public void setVerificationDisclaimer(String verificationDisclaimer) { this.verificationDisclaimer = verificationDisclaimer; }
+    public List<RequestTrackingResponse> getTimeline() { return timeline; }
+    public void setTimeline(List<RequestTrackingResponse> timeline) { this.timeline = timeline; }
 
     public String getCompletionThankYouMessage() { return completionThankYouMessage; }
     public void setCompletionThankYouMessage(String completionThankYouMessage) { this.completionThankYouMessage = completionThankYouMessage; }
@@ -74,6 +78,6 @@ public class PublicRequestResponse {
     public String getCompletionFeeReceiptUrl() { return completionFeeReceiptUrl; }
     public void setCompletionFeeReceiptUrl(String completionFeeReceiptUrl) { this.completionFeeReceiptUrl = completionFeeReceiptUrl; }
 
-    public String getCompletionProofUrl() { return completionProofUrl; }
-    public void setCompletionProofUrl(String completionProofUrl) { this.completionProofUrl = completionProofUrl; }
+    public String getProfilePhotoUrl() { return profilePhotoUrl; }
+    public void setProfilePhotoUrl(String profilePhotoUrl) { this.profilePhotoUrl = profilePhotoUrl; }
 }

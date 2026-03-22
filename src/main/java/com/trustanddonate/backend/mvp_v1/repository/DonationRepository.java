@@ -1,15 +1,33 @@
 package com.trustanddonate.backend.mvp_v1.repository;
 
 import com.trustanddonate.backend.mvp_v1.model.Donation;
+import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
+import com.trustanddonate.backend.mvp_v1.model.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 public interface DonationRepository extends JpaRepository<Donation, Long> {
 
-    Page<Donation> findByVerified(boolean verified, Pageable pageable);
-    Optional<Donation> findByPaymentScreenshotPath(String paymentScreenshotPath);
+    // 🔹 Proof Section & Security
+    Optional<Donation> findByPaymentScreenshotPath(String path);
+
+    // 🔹 Transactions Monitoring (Admin)
+    List<Donation> findByVerifiedFalse(); // Pending verification
+    Page<Donation> findByVerifiedFalse(Pageable pageable); // Pending verification (Paginated)
+    List<Donation> findByRequest(StudentRequest request);
+    List<Donation> findByDonor(User donor);
+
+    // 💸 DONOR DATA: Activity Metrics (Smart + Clean)
+    @Query("SELECT COALESCE(SUM(d.amount), 0) FROM Donation d WHERE d.donor = :donor AND d.verified = true")
+    BigDecimal sumTotalDonatedByDonor(@Param("donor") User donor);
+
+    @Query("SELECT COUNT(DISTINCT d.request) FROM Donation d WHERE d.donor = :donor AND d.verified = true")
+    long countStudentsSupportedByDonor(@Param("donor") User donor);
 }

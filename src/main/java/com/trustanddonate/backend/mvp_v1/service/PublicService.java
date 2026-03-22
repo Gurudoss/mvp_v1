@@ -67,18 +67,35 @@ public class PublicService {
         String obfuscatedId = Long.toString(request.getId() ^ ID_OBFUSCATION_KEY, RADIX).toUpperCase();
         response.setRequestIdString("REQ-" + obfuscatedId);
 
-        // Show first name only for privacy
-        String[] nameParts = profile.getFullName().split(" ");
-        response.setStudentFirstName(nameParts[0]);
+        // Basic Identity: Format name as "Arun K."
+        String fullName = profile.getFullName();
+        String displayName = fullName;
+        if (fullName != null && !fullName.isBlank()) {
+            String[] parts = fullName.trim().split("\\s+");
+            if (parts.length > 1) {
+                displayName = parts[0] + " " + parts[parts.length - 1].charAt(0) + ".";
+            }
+        }
+        response.setStudentFirstName(displayName);
 
         // Now reading from Request, not Profile
         response.setCollegeName(request.getCollegeName());
         response.setCourse(request.getCourse());
         response.setYear(request.getYear());
         
+        // Funding Info
+        response.setTotalFees(request.getTotalFees());
+        response.setDeadline(request.getDeadline());
         response.setAmountRequested(request.getAmountRequested());
         response.setFundedAmount(request.getFundedAmount());
-        response.setPurpose(request.getPurpose());
+        
+        // Combine story elements for the public view to build emotional connection
+        StringBuilder fullStory = new StringBuilder();
+        fullStory.append(request.getPurpose());
+        if (request.getFamilyBackground() != null) fullStory.append("\n\nFamily Background: ").append(request.getFamilyBackground());
+        if (request.getConsequence() != null) fullStory.append("\n\nIf not funded: ").append(request.getConsequence());
+        
+        response.setPurpose(fullStory.toString());
         response.setStatus(request.getStatus().name());
 
         // STEP 2: Add verification badges
@@ -91,7 +108,17 @@ public class PublicService {
 
         // STEP 3 (Trust): Add payment details and disclaimers
         response.setVerificationDisclaimer("Documents verified by platform admin. Fee demand confirmed with the institution.");
-        response.setPaymentDisclaimer("Payment goes directly to the institution. Trust & Donate does not hold funds. Student uploads fee receipt after funding is complete.");
+        
+        // Enhance Payment Disclaimer with actual College Payment Method if available
+        String paymentMethod = "Institution Bank Transfer";
+        if (request.getCollegeUpiId() != null && !request.getCollegeUpiId().isBlank()) {
+            paymentMethod = "Direct UPI to College (" + request.getCollegeUpiId() + ")";
+        } else if (request.getCollegePaymentLink() != null && !request.getCollegePaymentLink().isBlank()) {
+            paymentMethod = "Official College Payment Link";
+        }
+        
+        response.setPaymentDisclaimer("👉 Pay directly to college: Payment goes to the institution via " + paymentMethod + ". Trust & Donate does not hold funds.");
+
 
 
         // STEP 4: Funding Confirmation & Transparency Timeline
@@ -103,6 +130,11 @@ public class PublicService {
             if (request.getFeeReceiptPath() != null) {
                 response.setCompletionFeeReceiptUrl(baseUrl + "/files/" + request.getFeeReceiptPath());
             }
+        }
+
+        // 🎓 Profile Photo (Optional but powerful)
+        if (request.getProfilePhotoPath() != null) {
+            response.setProfilePhotoUrl(baseUrl + "/files/" + request.getProfilePhotoPath());
         }
 
         return response;
