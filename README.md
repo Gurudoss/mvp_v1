@@ -23,7 +23,7 @@ The platform provides end-to-end tracking of each funding request. The status tr
 *   `VERIFIED`: An admin has reviewed and approved the request, including all supporting documents. The request is now public and can receive donations.
 *   `REJECTED`: An admin has rejected the request. The reason for rejection is recorded.
 *   `FUNDED`: The total verified donations have met the amount requested. The request is no longer open for new donations.
-*   `DISBURSED`: The admin has successfully transferred the collected funds to the student's educational institution.
+*   `PAYMENT CONFIRMED`: The admin has successfully transferred the collected funds to the student's educational institution.
 *   `COMPLETED`: The student has uploaded the final fee payment receipt and a thank-you message, successfully closing the trust loop.
 *   `EXPIRED`: The request's funding deadline has passed, and it was not fully funded. This is handled by an automated nightly task.
 
