@@ -1,37 +1,48 @@
 package com.trustanddonate.backend.mvp_v1.dto.response;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 
 public class PublicRequestResponse {
 
-    private String requestIdString;
-    private String studentFirstName;
+    // ✅ id — frontend: request.id for donate redirect URL
+    private Long id;
+
+    // ✅ studentName — PublicRequest.tsx: request.studentName?.split(' ')[0]
+    private String studentName;
+
     private String collegeName;
     private String course;
-    private String year;
-    private BigDecimal totalFees;
-    private LocalDate deadline;
-    private BigDecimal amountRequested;
-    private BigDecimal fundedAmount;
+
+    // ✅ purpose — shown in "Why This Funding Helps" section
     private String purpose;
+
+    // ✅ amount — frontend: amount > 0 ? (funded/amount)*100 : 0
+    private BigDecimal amount;
+    private BigDecimal fundedAmount;
+
+    // ✅ String — frontend: new Date(request.deadline).toLocaleDateString()
+    private String deadline;
+
+    // ✅ status — frontend: request.status === 'VERIFIED', 'EXPIRED', 'COMPLETED'
     private String status;
-    private VerificationBadgeResponse badges;
-    private String verificationDisclaimer;
-    private String paymentDisclaimer;
-    private List<RequestTrackingResponse> timeline;
-    private String completionThankYouMessage;
-    private String completionFeeReceiptUrl;
-    private String profilePhotoUrl;
+    private String urgency;
 
-    // Getters and Setters
+    // ✅ FIX: verifications{} — PublicRequest.tsx VerificationBadges component reads this
+    // was: badges (VerificationBadgeResponse) — wrong field name
+    private Verifications verifications;
 
-    public String getRequestIdString() { return requestIdString; }
-    public void setRequestIdString(String requestIdString) { this.requestIdString = requestIdString; }
+    // ✅ FIX: completionUpdate{} — PublicRequest.tsx completionUpdate block reads this
+    // was: completionThankYouMessage + completionFeeReceiptUrl — wrong structure
+    private CompletionUpdate completionUpdate;
 
-    public String getStudentFirstName() { return studentFirstName; }
-    public void setStudentFirstName(String studentFirstName) { this.studentFirstName = studentFirstName; }
+    // ===== GETTERS & SETTERS =====
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String studentName) { this.studentName = studentName; }
 
     public String getCollegeName() { return collegeName; }
     public void setCollegeName(String collegeName) { this.collegeName = collegeName; }
@@ -39,45 +50,80 @@ public class PublicRequestResponse {
     public String getCourse() { return course; }
     public void setCourse(String course) { this.course = course; }
 
-    public String getYear() { return year; }
-    public void setYear(String year) { this.year = year; }
+    public String getPurpose() { return purpose; }
+    public void setPurpose(String purpose) { this.purpose = purpose; }
 
-    public BigDecimal getTotalFees() { return totalFees; }
-    public void setTotalFees(BigDecimal totalFees) { this.totalFees = totalFees; }
-
-    public LocalDate getDeadline() { return deadline; }
-    public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
-
-    public BigDecimal getAmountRequested() { return amountRequested; }
-    public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
     public BigDecimal getFundedAmount() { return fundedAmount; }
     public void setFundedAmount(BigDecimal fundedAmount) { this.fundedAmount = fundedAmount; }
 
-    public String getPurpose() { return purpose; }
-    public void setPurpose(String purpose) { this.purpose = purpose; }
+    public String getDeadline() { return deadline; }
+    public void setDeadline(String deadline) { this.deadline = deadline; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public VerificationBadgeResponse getBadges() { return badges; }
-    public void setBadges(VerificationBadgeResponse badges) { this.badges = badges; }
+    public String getUrgency() { return urgency; }
+    public void setUrgency(String urgency) { this.urgency = urgency; }
 
-    public String getVerificationDisclaimer() { return verificationDisclaimer; }
-    public void setVerificationDisclaimer(String verificationDisclaimer) { this.verificationDisclaimer = verificationDisclaimer; }
+    public Verifications getVerifications() { return verifications; }
+    public void setVerifications(Verifications verifications) { this.verifications = verifications; }
 
-    public String getPaymentDisclaimer() { return paymentDisclaimer; }
-    public void setPaymentDisclaimer(String paymentDisclaimer) { this.paymentDisclaimer = paymentDisclaimer; }
+    public CompletionUpdate getCompletionUpdate() { return completionUpdate; }
+    public void setCompletionUpdate(CompletionUpdate completionUpdate) { this.completionUpdate = completionUpdate; }
 
-    public List<RequestTrackingResponse> getTimeline() { return timeline; }
-    public void setTimeline(List<RequestTrackingResponse> timeline) { this.timeline = timeline; }
+    // ✅ Verifications inner class — matches PublicRequest.tsx:
+    // request.verifications?.collegeConfirmed
+    // request.verifications?.feeLetterVerified
+    // request.verifications?.identityChecked
+    // request.verifications?.guardianContacted
+    public static class Verifications {
+        private boolean collegeConfirmed;
+        private boolean feeLetterVerified;
+        private boolean identityChecked;
+        private boolean guardianContacted;
 
-    public String getCompletionThankYouMessage() { return completionThankYouMessage; }
-    public void setCompletionThankYouMessage(String completionThankYouMessage) { this.completionThankYouMessage = completionThankYouMessage; }
+        public boolean isCollegeConfirmed() { return collegeConfirmed; }
+        public void setCollegeConfirmed(boolean v) { this.collegeConfirmed = v; }
 
-    public String getCompletionFeeReceiptUrl() { return completionFeeReceiptUrl; }
-    public void setCompletionFeeReceiptUrl(String completionFeeReceiptUrl) { this.completionFeeReceiptUrl = completionFeeReceiptUrl; }
+        public boolean isFeeLetterVerified() { return feeLetterVerified; }
+        public void setFeeLetterVerified(boolean v) { this.feeLetterVerified = v; }
 
-    public String getProfilePhotoUrl() { return profilePhotoUrl; }
-    public void setProfilePhotoUrl(String profilePhotoUrl) { this.profilePhotoUrl = profilePhotoUrl; }
+        public boolean isIdentityChecked() { return identityChecked; }
+        public void setIdentityChecked(boolean v) { this.identityChecked = v; }
+
+        public boolean isGuardianContacted() { return guardianContacted; }
+        public void setGuardianContacted(boolean v) { this.guardianContacted = v; }
+    }
+
+    // ✅ CompletionUpdate inner class — matches PublicRequest.tsx:
+    // request.completionUpdate.message
+    // request.completionUpdate.documents[].id, .url, .name
+    public static class CompletionUpdate {
+        private String message;
+        private List<CompletionDoc> documents;
+
+        public String getMessage() { return message; }
+        public void setMessage(String message) { this.message = message; }
+
+        public List<CompletionDoc> getDocuments() { return documents; }
+        public void setDocuments(List<CompletionDoc> documents) { this.documents = documents; }
+    }
+
+    public static class CompletionDoc {
+        private Long id;
+        private String url;
+        private String name;
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public String getUrl() { return url; }
+        public void setUrl(String url) { this.url = url; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+    }
 }

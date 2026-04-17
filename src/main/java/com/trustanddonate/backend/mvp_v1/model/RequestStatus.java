@@ -5,7 +5,8 @@ public enum RequestStatus {
     VERIFIED,
     REJECTED,
     FUNDED,
-    DISBURSED,
+    PAYMENT_SUBMITTED,    // ✅ NEW — donor submitted payment, awaiting admin confirm
+    PAYMENT_CONFIRMED,
     COMPLETED,
     EXPIRED
 }

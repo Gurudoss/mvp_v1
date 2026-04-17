@@ -9,17 +9,17 @@ public class DonorDashboardResponse {
     private boolean verifiedDonor; // 🔹 Trust Layer
     
     // 🔹 Activity Metrics
-    private BigDecimal totalDonatedAmount;
-    private long studentsSupportedCount;
+    private BigDecimal totalDonated;
+    private long studentsSupported;
     
     // 🔹 Transaction History
     private List<DonorTransactionResponse> donationHistory;
 
-    public DonorDashboardResponse(String donorName, boolean verifiedDonor, BigDecimal totalDonatedAmount, long studentsSupportedCount, List<DonorTransactionResponse> donationHistory) {
+    public DonorDashboardResponse(String donorName, boolean verifiedDonor, BigDecimal totalDonated, long studentsSupported, List<DonorTransactionResponse> donationHistory) {
         this.donorName = donorName;
         this.verifiedDonor = verifiedDonor;
-        this.totalDonatedAmount = totalDonatedAmount;
-        this.studentsSupportedCount = studentsSupportedCount;
+        this.totalDonated = totalDonated;
+        this.studentsSupported = studentsSupported;
         this.donationHistory = donationHistory;
     }
 
@@ -29,11 +29,11 @@ public class DonorDashboardResponse {
     public boolean isVerifiedDonor() { return verifiedDonor; }
     public void setVerifiedDonor(boolean verifiedDonor) { this.verifiedDonor = verifiedDonor; }
 
-    public BigDecimal getTotalDonatedAmount() { return totalDonatedAmount; }
-    public void setTotalDonatedAmount(BigDecimal totalDonatedAmount) { this.totalDonatedAmount = totalDonatedAmount; }
+    public BigDecimal getTotalDonated() { return totalDonated; }
+    public void setTotalDonated(BigDecimal totalDonated) { this.totalDonated = totalDonated; }
 
-    public long getStudentsSupportedCount() { return studentsSupportedCount; }
-    public void setStudentsSupportedCount(long studentsSupportedCount) { this.studentsSupportedCount = studentsSupportedCount; }
+    public long getStudentsSupported() { return studentsSupported; }
+    public void setStudentsSupported(long studentsSupported) { this.studentsSupported = studentsSupported; }
 
     public List<DonorTransactionResponse> getDonationHistory() { return donationHistory; }
     public void setDonationHistory(List<DonorTransactionResponse> donationHistory) { this.donationHistory = donationHistory; }

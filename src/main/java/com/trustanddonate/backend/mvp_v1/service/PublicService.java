@@ -1,20 +1,17 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.PublicRequestResponse;
-import com.trustanddonate.backend.mvp_v1.dto.response.RequestTrackingResponse;
-import com.trustanddonate.backend.mvp_v1.dto.response.VerificationBadgeResponse;
 import com.trustanddonate.backend.mvp_v1.model.*;
-import com.trustanddonate.backend.mvp_v1.repository.DonationRepository;
-import com.trustanddonate.backend.mvp_v1.repository.StudentProfileRepository;
-import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
+import com.trustanddonate.backend.mvp_v1.repository.*;
 import com.trustanddonate.backend.mvp_v1.service.guard.RequestStateGuard;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class PublicService {
@@ -27,10 +24,6 @@ public class PublicService {
 
     @Value("${app.base-url:http://localhost:8080}")
     private String baseUrl;
-
-    // Security: Simple XOR key to obfuscate sequential database IDs
-    private static final long ID_OBFUSCATION_KEY = 92837465L;
-    private static final int RADIX = 36;
 
     public PublicService(
             StudentRequestRepository requestRepo,
@@ -46,104 +39,87 @@ public class PublicService {
         this.trackingService = trackingService;
     }
 
-    /**
-     * STEP 1 & 2: Gets a verified request for public viewing.
-     */
+    // ✅ FIX: takes plain Long id — frontend sends /public/request/5 not REQ-XXX
     public PublicRequestResponse getPublicRequest(Long id) {
-        // Only show VERIFIED or later-stage requests publicly
         StudentRequest request = requestRepo.findById(id)
-                .filter(r -> r.getStatus() != RequestStatus.CREATED && r.getStatus() != RequestStatus.REJECTED) // Prevent leaking existence of unverified/rejected requests
-                .orElseThrow(() -> new RuntimeException("Request not found"));
+                .filter(r ->
+                        r.getStatus() != RequestStatus.CREATED &&
+                        r.getStatus() != RequestStatus.REJECTED)
+                .orElseThrow(() -> new RuntimeException("Request not found or not available"));
+
+        String dynamicBaseUrl = ServletUriComponentsBuilder
+                .fromCurrentContextPath().build().toUriString();
 
         StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())
-                .orElseThrow(() -> new RuntimeException("Student profile not found for this request"));
-
-        // Dynamically determine base URL (e.g., http://192.168.1.5:8080) so mobile devices can load images
-        String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+                .orElse(null);
 
         PublicRequestResponse response = new PublicRequestResponse();
 
-        // Format a user-friendly ID
-        String obfuscatedId = Long.toString(request.getId() ^ ID_OBFUSCATION_KEY, RADIX).toUpperCase();
-        response.setRequestIdString("REQ-" + obfuscatedId);
+        response.setId(request.getId());
 
-        // Basic Identity: Format name as "Arun K."
-        String fullName = profile.getFullName();
-        String displayName = fullName;
-        if (fullName != null && !fullName.isBlank()) {
-            String[] parts = fullName.trim().split("\\s+");
-            if (parts.length > 1) {
-                displayName = parts[0] + " " + parts[parts.length - 1].charAt(0) + ".";
-            }
+        // Student display name — privacy: "Arun K."
+        String displayName = "Student";
+        if (profile != null && profile.getFullName() != null) {
+            String[] parts = profile.getFullName().trim().split("\\s+");
+            displayName = parts.length > 1
+                    ? parts[0] + " " + parts[parts.length - 1].charAt(0) + "."
+                    : parts[0];
         }
-        response.setStudentFirstName(displayName);
+        response.setStudentName(displayName);
 
-        // Now reading from Request, not Profile
         response.setCollegeName(request.getCollegeName());
         response.setCourse(request.getCourse());
-        response.setYear(request.getYear());
-        
-        // Funding Info
-        response.setTotalFees(request.getTotalFees());
-        response.setDeadline(request.getDeadline());
-        response.setAmountRequested(request.getAmountRequested());
-        response.setFundedAmount(request.getFundedAmount());
-        
-        // Combine story elements for the public view to build emotional connection
-        StringBuilder fullStory = new StringBuilder();
-        fullStory.append(request.getPurpose());
-        if (request.getFamilyBackground() != null) fullStory.append("\n\nFamily Background: ").append(request.getFamilyBackground());
-        if (request.getConsequence() != null) fullStory.append("\n\nIf not funded: ").append(request.getConsequence());
-        
-        response.setPurpose(fullStory.toString());
+        response.setPurpose(request.getPurpose());
+        response.setAmount(request.getAmountRequested());
+        response.setFundedAmount(
+                request.getFundedAmount() != null ? request.getFundedAmount() : BigDecimal.ZERO);
+        response.setDeadline(request.getDeadline() != null ? request.getDeadline().toString() : null);
         response.setStatus(request.getStatus().name());
+        response.setUrgency(request.getUrgency() != null ? request.getUrgency().name() : null);
 
-        // STEP 2: Add verification badges
-        VerificationBadgeResponse badges = new VerificationBadgeResponse();
-        badges.setCollegeConfirmed(request.isCollegeConfirmed());
-        badges.setFeeDemandLetterVerified(request.isFeeDemandLetterVerified());
-        badges.setIdentityChecked(request.isIdentityChecked());
-        badges.setGuardianContacted(request.isGuardianContacted());
-        response.setBadges(badges);
+        // ✅ FIX: verifications{} object — matches PublicRequest.tsx VerificationBadges component
+        PublicRequestResponse.Verifications v = new PublicRequestResponse.Verifications();
+        v.setCollegeConfirmed(request.isCollegeConfirmed());
+        v.setFeeLetterVerified(request.isFeeDemandLetterVerified());
+        v.setIdentityChecked(request.isIdentityChecked());
+        v.setGuardianContacted(request.isGuardianContacted());
+        response.setVerifications(v);
 
-        // STEP 3 (Trust): Add payment details and disclaimers
-        response.setVerificationDisclaimer("Documents verified by platform admin. Fee demand confirmed with the institution.");
-        
-        // Enhance Payment Disclaimer with actual College Payment Method if available
-        String paymentMethod = "Institution Bank Transfer";
-        if (request.getCollegeUpiId() != null && !request.getCollegeUpiId().isBlank()) {
-            paymentMethod = "Direct UPI to College (" + request.getCollegeUpiId() + ")";
-        } else if (request.getCollegePaymentLink() != null && !request.getCollegePaymentLink().isBlank()) {
-            paymentMethod = "Official College Payment Link";
-        }
-        
-        response.setPaymentDisclaimer("👉 Pay directly to college: Payment goes to the institution via " + paymentMethod + ". Trust & Donate does not hold funds.");
+        // ✅ FIX: completionUpdate{} — matches PublicRequest.tsx completionUpdate block
+        if (request.getStatus() == RequestStatus.COMPLETED
+                && request.getCompletionMessage() != null) {
 
+            PublicRequestResponse.CompletionUpdate cu = new PublicRequestResponse.CompletionUpdate();
+            cu.setMessage(request.getCompletionMessage());
 
-
-        // STEP 4: Funding Confirmation & Transparency Timeline
-        response.setTimeline(trackingService.getTracking(request));
-
-        // STEP 5: Show completion proof to close the trust loop
-        if (request.getStatus() == RequestStatus.COMPLETED) {
-            response.setCompletionThankYouMessage(request.getCompletionThankYouMessage());
-            if (request.getFeeReceiptPath() != null) {
-                response.setCompletionFeeReceiptUrl(baseUrl + "/files/" + request.getFeeReceiptPath());
+            // Collect all COMPLETION_PROOF docs
+            if (request.getDocuments() != null) {
+                List<PublicRequestResponse.CompletionDoc> docs = request.getDocuments()
+                        .stream()
+                        .filter(d -> d.getDocType() == RequestDocumentType.COMPLETION_PROOF)
+                        .map(d -> {
+                            PublicRequestResponse.CompletionDoc doc =
+                                    new PublicRequestResponse.CompletionDoc();
+                            doc.setId(d.getId());
+                            doc.setUrl(dynamicBaseUrl + "/files/" + d.getFilePath());
+                            doc.setName(d.getFileName());
+                            return doc;
+                        })
+                        .collect(Collectors.toList());
+                cu.setDocuments(docs);
             }
-        }
 
-        // 🎓 Profile Photo (Optional but powerful)
-        if (request.getProfilePhotoPath() != null) {
-            response.setProfilePhotoUrl(baseUrl + "/files/" + request.getProfilePhotoPath());
+            response.setCompletionUpdate(cu);
         }
 
         return response;
     }
 
-    /**
-     * STEP 3: Handles anonymous donation with screenshot upload (Concierge MVP).
-     */
-    public void submitDonation(Long requestId, BigDecimal amount, MultipartFile screenshot, String donorName, String donorEmail) throws Exception {
+    // ✅ ANONYMOUS DONATION — public page donate flow
+    public void submitDonation(
+            Long requestId, BigDecimal amount, MultipartFile screenshot,
+            String donorName, String donorEmail
+    ) throws Exception {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
@@ -151,7 +127,6 @@ public class PublicService {
             throw new IllegalArgumentException("Donation amount must be positive");
         }
 
-        // Donors can only fund requests that are VERIFIED
         RequestStateGuard.ensureCanFund(req.getStatus());
 
         String screenshotPath = fileStorageService.saveFile(screenshot);
@@ -162,24 +137,17 @@ public class PublicService {
         donation.setPaymentScreenshotPath(screenshotPath);
         donation.setAnonymousDonorName(donorName);
         donation.setAnonymousDonorEmail(donorEmail);
-        donation.setVerified(false); // Awaiting admin verification
-
+        donation.setVerified(false);
         donationRepo.save(donation);
-
-        // IMPORTANT: The funded amount is NOT updated here.
-        // It will be updated in Step 4 when the admin verifies the payment.
     }
 
+    // ✅ KEPT for backward compat — PublicController no longer calls this
+    // but kept in case any internal code still uses it
     public long parseRequestId(String requestIdString) {
-        if (!requestIdString.startsWith("REQ-") || requestIdString.length() <= 4) {
-            throw new IllegalArgumentException("Invalid request ID format. Expected REQ-1234.");
-        }
         try {
-            String obfuscatedPart = requestIdString.substring(4);
-            long obfuscatedLong = Long.parseLong(obfuscatedPart, RADIX);
-            return obfuscatedLong ^ ID_OBFUSCATION_KEY;
+            return Long.parseLong(requestIdString);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid request ID format. Contains invalid characters.");
+            throw new IllegalArgumentException("Invalid request ID: " + requestIdString);
         }
     }
 }

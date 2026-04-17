@@ -1,14 +1,13 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
-import com.trustanddonate.backend.mvp_v1.dto.request.CreateProfileRequest;
 import com.trustanddonate.backend.mvp_v1.dto.response.StudentProfileResponse;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentProfileService;
-
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
-import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/student/profile")
@@ -23,31 +22,27 @@ public class StudentProfileController {
         this.currentUserService = currentUserService;
     }
 
-    // CREATE OR UPDATE PROFILE
+    // ✅ CREATE OR UPDATE PROFILE
+    // Frontend sends: { fullName, phoneNumber, collegeName, course, city, state }
     @PostMapping
-    public ResponseEntity<?> createOrUpdate(@Valid @RequestBody CreateProfileRequest req) {
-
+    public ResponseEntity<?> createOrUpdate(@RequestBody Map<String, String> body) {
         String email = currentUserService.getCurrentUser().getEmail();
-
         service.createOrUpdateProfile(
                 email,
-                req.getFullName(),
-                req.getPhoneNumber(),
-                req.getCity(),
-                req.getState()
+                body.get("fullName"),
+                body.get("phoneNumber"),
+                body.get("collegeName"),
+                body.get("course"),
+                body.get("city"),    // ✅ FIX: was missing
+                body.get("state")    // ✅ FIX: was missing
         );
-
-        return ResponseEntity.ok(
-                java.util.Map.of("message", "Profile saved successfully"));
+        return ResponseEntity.ok(Map.of("message", "Profile saved successfully"));
     }
 
-    // GET MY PROFILE
+    // ✅ GET MY PROFILE — frontend checks profile.fullName to decide redirect
     @GetMapping("/me")
     public ResponseEntity<StudentProfileResponse> me() {
-
         String email = currentUserService.getCurrentUser().getEmail();
-
         return ResponseEntity.ok(service.getMyProfile(email));
     }
-
 }

@@ -5,17 +5,42 @@ import com.trustanddonate.backend.mvp_v1.model.Donation;
 
 public class DonationMapper {
 
-    public static AdminDonationResponse toAdminDonationResponse(Donation donation, String baseUrl) {
+    public static AdminDonationResponse toAdminDonationResponse(Donation d, String baseUrl) {
+
         AdminDonationResponse dto = new AdminDonationResponse();
-        dto.setId(donation.getId());
-        dto.setAmount(donation.getAmount());
-        dto.setAnonymousDonorName(donation.getAnonymousDonorName());
-        dto.setAnonymousDonorEmail(donation.getAnonymousDonorEmail());
-        if (donation.getPaymentScreenshotPath() != null) {
-            dto.setPaymentScreenshotUrl(baseUrl + "/files/" + donation.getPaymentScreenshotPath());
+
+        // 🔴 Donation data
+        dto.setId(d.getId());
+        dto.setAmount(d.getAmount());
+        dto.setTransactionId(d.getTransactionId());
+
+        if (d.getPaymentScreenshotPath() != null) {
+            dto.setProofUrl(baseUrl + "/files/" + d.getPaymentScreenshotPath());
         }
-        dto.setRequestId(donation.getRequest().getId());
-        dto.setStudentName(donation.getRequest().getStudent().getName());
+
+        // 🟢 Request + Student data
+        if (d.getRequest() != null) {
+
+            dto.setRequestId(d.getRequest().getId());
+
+            if (d.getRequest().getStudent() != null) {
+                dto.setStudentName(d.getRequest().getStudent().getName());
+            }
+
+            dto.setCollegeName(d.getRequest().getCollegeName());
+            dto.setTotalFees(d.getRequest().getTotalFees());
+            dto.setFundedAmount(d.getRequest().getFundedAmount());
+        }
+
+        // 🟡 Donor info
+        if (d.getDonor() != null) {
+            dto.setDonorName(d.getDonor().getName());
+            dto.setDonorEmail(d.getDonor().getEmail());
+        } else {
+            dto.setDonorName(d.getAnonymousDonorName());
+            dto.setDonorEmail(d.getAnonymousDonorEmail());
+        }
+
         return dto;
     }
 }

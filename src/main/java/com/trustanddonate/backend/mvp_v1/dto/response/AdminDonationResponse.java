@@ -6,67 +6,52 @@ public class AdminDonationResponse {
 
     private Long id;
     private BigDecimal amount;
-    private String anonymousDonorName;
-    private String anonymousDonorEmail;
-    private String paymentScreenshotUrl;
+    private String transactionId;
+    private String proofUrl;
+
+    // 🔥 student + request info
     private Long requestId;
     private String studentName;
+    private String collegeName;
+    private BigDecimal totalFees;
+    private BigDecimal fundedAmount;
 
-    //<editor-fold desc="Getters and Setters">
-    public Long getId() {
-        return id;
-    }
+    // donor
+    private String donorName;
+    private String donorEmail;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    // ===== GETTERS & SETTERS =====
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public BigDecimal getAmount() {
-        return amount;
-    }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
 
-    public String getAnonymousDonorName() {
-        return anonymousDonorName;
-    }
+    public String getProofUrl() { return proofUrl; }
+    public void setProofUrl(String proofUrl) { this.proofUrl = proofUrl;}
 
-    public void setAnonymousDonorName(String anonymousDonorName) {
-        this.anonymousDonorName = anonymousDonorName;
-    }
+    public Long getRequestId() { return requestId; }
+    public void setRequestId(Long requestId) { this.requestId = requestId; }
 
-    public String getAnonymousDonorEmail() {
-        return anonymousDonorEmail;
-    }
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String studentName) { this.studentName = studentName; }
 
-    public void setAnonymousDonorEmail(String anonymousDonorEmail) {
-        this.anonymousDonorEmail = anonymousDonorEmail;
-    }
+    public String getCollegeName() { return collegeName; }
+    public void setCollegeName(String collegeName) { this.collegeName = collegeName; }
 
-    public String getPaymentScreenshotUrl() {
-        return paymentScreenshotUrl;
-    }
+    public BigDecimal getTotalFees() { return totalFees; }
+    public void setTotalFees(BigDecimal totalFees) { this.totalFees = totalFees;}
 
-    public void setPaymentScreenshotUrl(String paymentScreenshotUrl) {
-        this.paymentScreenshotUrl = paymentScreenshotUrl;
-    }
+    public BigDecimal getFundedAmount() { return fundedAmount; }
+    public void setFundedAmount(BigDecimal fundedAmount) { this.fundedAmount = fundedAmount; }
 
-    public Long getRequestId() {
-        return requestId;
-    }
+    public String getDonorName() { return donorName; }
+    public void setDonorName(String donorName) { this.donorName = donorName; }
 
-    public void setRequestId(Long requestId) {
-        this.requestId = requestId;
-    }
+    public String getDonorEmail() { return donorEmail; }
+    public void setDonorEmail(String donorEmail) { this.donorEmail = donorEmail; }
 
-    public String getStudentName() {
-        return studentName;
-    }
-
-    public void setStudentName(String studentName) {
-        this.studentName = studentName;
-    }
-    //</editor-fold>
 }

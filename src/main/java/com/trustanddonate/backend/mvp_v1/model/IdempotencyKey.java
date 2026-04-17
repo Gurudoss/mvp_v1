@@ -3,6 +3,7 @@ package com.trustanddonate.backend.mvp_v1.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+// Used to prevent double-spending or duplicate submissions
 @Entity
 @Table(
     name = "idempotency_keys",

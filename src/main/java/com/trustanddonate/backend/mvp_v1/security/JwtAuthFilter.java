@@ -32,31 +32,36 @@ protected void doFilterInternal(
         FilterChain filterChain
 ) throws ServletException, IOException {
 
+    String path = request.getServletPath();
     String authHeader = request.getHeader("Authorization");
+        String token = null;
 
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            token = authHeader.substring(7);
+        } 
+
+        if (token == null) {
         filterChain.doFilter(request, response);
         return;
     }
 
-    String token = authHeader.substring(7);
-
     // validate token
     if (!jwtUtil.validateAccessToken(token)) {
+        logger.warn("JWT Token validation failed for path: " + path);
         filterChain.doFilter(request, response);
         return;
     }
 
     String email = jwtUtil.extractEmail(token);
 
-    // ⭐⭐⭐ THE MISSING CONDITION (THIS FIXES YOUR DASHBOARD)
+    // THE MISSING CONDITION (THIS FIXES YOUR DASHBOARD)
     if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
-                        email,
+                        userDetails,
                         null,
                         userDetails.getAuthorities()
                 );

@@ -3,20 +3,27 @@ package com.trustanddonate.backend.mvp_v1.controller;
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
 import com.trustanddonate.backend.mvp_v1.service.FileStorageService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/files")
 public class SecureFileController {
+
+    private static final Logger log = LoggerFactory.getLogger(SecureFileController.class);
 
     private final FileStorageService storageService;
     private final RequestDocumentRepository docRepo;
@@ -32,50 +39,51 @@ public class SecureFileController {
         this.userRepo = userRepo;
     }
 
-    @GetMapping("/{fileName:.+}")
-    public ResponseEntity<Resource> serveFile(@PathVariable String fileName) {
-        // 1. Authenticate (Get current user if logged in)
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String currentUserEmail = (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) 
-                                  ? auth.getName() : null;
-        
-        User currentUser = null;
-        if (currentUserEmail != null) {
-            currentUser = userRepo.findByEmail(currentUserEmail).orElse(null);
-        }
-        boolean isAdmin = currentUser != null && currentUser.getRole() == Role.ADMIN;
+   @GetMapping("/secure/{fileName:.+}")
+public ResponseEntity<Resource> getSecureFile(@PathVariable String fileName) {
 
-        // 2. Check Permissions (IDOR Protection)
-        if (!isAuthorized(fileName, currentUser, isAdmin)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
+    fileName = URLDecoder.decode(fileName, StandardCharsets.UTF_8);
 
-        // 3. Serve File
-        Resource file = storageService.loadFileAsResource(fileName);
-        String contentType = "application/octet-stream";
-        try {
-            // Try to determine content type dynamically, or fallback to default
-            if (fileName.toLowerCase().endsWith(".pdf")) contentType = "application/pdf";
-            else if (fileName.toLowerCase().endsWith(".jpg") || fileName.toLowerCase().endsWith(".jpeg")) contentType = "image/jpeg";
-            else if (fileName.toLowerCase().endsWith(".png")) contentType = "image/png";
-        } catch (Exception ignored) {}
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFilename() + "\"")
-                .body(file);
+    if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
+
+    String email = auth.getName();
+    User user = userRepo.findByEmail(email).orElse(null);
+
+    boolean isAdmin = auth.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+    if (!isAuthorized(fileName, user, isAdmin)) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
+
+    Resource file = storageService.loadFileAsResource(fileName);
+
+    return ResponseEntity.ok()
+            .contentType(MediaType.APPLICATION_PDF) 
+            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFilename() + "\"")
+            .body(file);
+}
 
     private boolean isAuthorized(String fileName, User user, boolean isAdmin) {
         // 👑 Admins can see everything.
         if (isAdmin) return true;
 
-        // The order matters. We check the most specific file types first.
-        // A single file path should only ever match one of these conditions.
+        // 🔓 1. Check Public Access (These status-based checks are allowed for anonymous users)
+        if (isAuthorizedForCompletionReceipt(fileName, user)) return true;
+        
+
+        //  2. Stop immediately if user is not authenticated for any other document
+        if (user == null) {
+            return false;
+        }
+
+        //  3. Authenticated-only checks (Ownership checks)
         if (isAuthorizedForRequestDocument(fileName, user)) return true;
         if (isAuthorizedForDonationScreenshot(fileName, user)) return true;
-        if (isAuthorizedForCompletionReceipt(fileName, user)) return true;
-        if (isAuthorizedForProfilePhoto(fileName, user)) return true;
         if (isAuthorizedForFeeStructure(fileName, user)) return true;
         if (isAuthorizedForCollegeNotice(fileName, user)) return true;
 
@@ -129,21 +137,12 @@ public class SecureFileController {
      * Checks authorization for the student's profile photo.
      * STRATEGY: Public if the request is VERIFIED (Transparency), otherwise private.
      */
-    private boolean isAuthorizedForProfilePhoto(String fileName, User user) {
-        // Note: Ensure StudentRequestRepository has findByProfilePhotoPath defined.
-        Optional<StudentRequest> requestOpt = requestRepo.findByProfilePhotoPath(fileName);
-        if (requestOpt.isEmpty()) return false;
-
-        StudentRequest req = requestOpt.get();
-
-        boolean isPublic = req.getStatus() == RequestStatus.VERIFIED || req.getStatus() == RequestStatus.FUNDED || req.getStatus() == RequestStatus.DISBURSED || req.getStatus() == RequestStatus.COMPLETED;
-        return isPublic || (user != null && req.getStudent().getId().equals(user.getId()));
-    }
+    
 
     /**
      * Checks authorization for the fee structure document.
      * STRATEGY: Private. Only the Student and Admin can see this.
-     */
+     */ 
     private boolean isAuthorizedForFeeStructure(String fileName, User user) {
         // Note: Ensure StudentRequestRepository has findByFeeStructurePath defined.
         Optional<StudentRequest> requestOpt = requestRepo.findByFeeStructurePath(fileName);

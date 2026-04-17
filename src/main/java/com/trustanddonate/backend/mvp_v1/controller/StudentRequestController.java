@@ -1,16 +1,15 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
-import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.dto.response.ApiResponse;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.RequestDocument;
+import com.trustanddonate.backend.mvp_v1.model.RequestDocumentType;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
-import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
-import com.trustanddonate.backend.mvp_v1.service.FileStorageService;
-import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
-import com.trustanddonate.backend.mvp_v1.service.StudentRequestService;
+import com.trustanddonate.backend.mvp_v1.service.*;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +18,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 @RestController
-@RequestMapping("/student/request")
+@RequestMapping("/student")
 @PreAuthorize("hasRole('STUDENT')")
 public class StudentRequestController {
 
@@ -49,178 +47,143 @@ public class StudentRequestController {
         this.requestRepo = requestRepo;
     }
 
-    // ================= CREATE REQUEST + DOCUMENTS =================
-    @PostMapping(consumes = "multipart/form-data")
+    // ✅ CREATE REQUEST
+    @PostMapping(value = "/request", consumes = "multipart/form-data")
     public ResponseEntity<?> createRequest(
-            // Basic Info
             @RequestParam(value = "age", required = false) Integer age,
 
-            // 🧾 Section 1: Education Details
             @RequestParam("collegeName") String collegeName,
             @RequestParam("course") String course,
             @RequestParam("year") String year,
             @RequestParam("studentIdNumber") String studentIdNumber,
 
-            // Family Info
             @RequestParam(value = "parentName", required = false) String parentName,
             @RequestParam(value = "parentPhoneNumber", required = false) String parentPhoneNumber,
-            
-            // 💰 Section 2: Fee Details
+
             @RequestParam(value = "totalFees", required = false) BigDecimal totalFees,
-            @RequestParam("amountNeeded") BigDecimal amountNeeded, // Frontend sends this key
+            @RequestParam("amountRequested") BigDecimal amountRequested,
             @RequestParam("deadline") String deadline,
 
-            // 📖 Section 3: Story
             @RequestParam(value = "familyBackground", required = false) String familyBackground,
             @RequestParam("purpose") String purpose,
             @RequestParam(value = "consequence", required = false) String consequence,
 
-            // ✅ Section 5: Verification & Payment
             @RequestParam(value = "collegeWebsite", required = false) String collegeWebsite,
             @RequestParam(value = "collegeContactNumber", required = false) String collegeContactNumber,
             @RequestParam(value = "collegePaymentType", required = false) String collegePaymentType,
             @RequestParam(value = "collegePaymentDetails", required = false) String collegePaymentDetails,
-            @RequestParam(value = "linkedInProfile", required = false) String linkedInProfile,
             @RequestParam(value = "contactConsent", defaultValue = "false") boolean contactConsent,
-            
-            // 📂 Section 4: Upload Documents
-            @RequestParam(value = "feeStructureDoc", required = false) MultipartFile feeStructureDoc, // React sends feeStructureDoc
-            @RequestParam(value = "collegeIdCard", required = false) MultipartFile collegeIdCard,
-            @RequestParam(value = "admissionLetterDoc", required = false) MultipartFile admissionLetterDoc, // React sends admissionLetterDoc
+
+            // ✅ FIX: "collegeIdDoc" matches frontend FormData key exactly (was "collegeIdCard")
+            @RequestParam(value = "feeStructureDoc", required = false) MultipartFile feeStructureDoc,
+            @RequestParam(value = "collegeIdDoc", required = false) MultipartFile collegeIdDoc,
+            @RequestParam(value = "admissionLetterDoc", required = false) MultipartFile admissionLetterDoc,
             @RequestParam(value = "previousFeeReceiptDoc", required = false) MultipartFile previousFeeReceiptDoc
     ) throws Exception {
 
         User student = currentUserService.getCurrentUser();
 
         StudentRequest reqData = new StudentRequest();
-        
-        // Map Fields
         reqData.setAge(age);
         reqData.setCollegeName(collegeName);
         reqData.setCourse(course);
         reqData.setYear(year);
         reqData.setStudentIdNumber(studentIdNumber);
-        
-        // Mapping Frontend 'parent' fields to Backend 'guardian' fields
+
+        // Frontend sends "parentName" / "parentPhoneNumber" → maps to guardian fields
         reqData.setGuardianName(parentName);
         reqData.setGuardianPhoneNumber(parentPhoneNumber);
-        
+
         reqData.setTotalFees(totalFees);
-        reqData.setAmountRequested(amountNeeded);
+        reqData.setAmountRequested(amountRequested);
+
         try {
             reqData.setDeadline(LocalDate.parse(deadline));
         } catch (Exception e) {
             throw new IllegalArgumentException("Invalid deadline format. Expected YYYY-MM-DD.");
         }
-        
+
         reqData.setFamilyBackground(familyBackground);
         reqData.setPurpose(purpose);
         reqData.setConsequence(consequence);
-        
+
         reqData.setCollegeWebsite(collegeWebsite);
         reqData.setCollegeContactNumber(collegeContactNumber);
         reqData.setCollegePaymentType(collegePaymentType);
         reqData.setCollegePaymentDetails(collegePaymentDetails);
-        reqData.setLinkedInProfile(linkedInProfile);
         reqData.setContactConsent(contactConsent);
-        
-        // Auto-confirm declaration if submitted via this API (as per frontend logic)
         reqData.setDeclarationConfirmed(true);
 
-        StudentRequest request = service.create(student, reqData);
+        StudentRequest savedRequest = service.create(student, reqData);
 
-        // Helper to save document
-        // The frontend treats 'feeStructureDoc' as "College Notice / Fees Portal Receipt"
-        // So we save it as the fee structure (required) AND potentially use it as the college notice path if that's the logic.
-        // For now, mapping it to the standard Fee Structure document type.
-        String feeStructurePath = saveDocument(request, feeStructureDoc, "College Notice / Fee Structure");
-        saveDocument(request, collegeIdCard, "College ID Card");
-        saveDocument(request, admissionLetterDoc, "Admission Letter");
-        saveDocument(request, previousFeeReceiptDoc, "Previous Fee Receipt");
-        
+        // Save documents
+        String feeStructurePath = saveDocument(savedRequest, feeStructureDoc, "College Notice / Fee Structure");
+        saveDocument(savedRequest, collegeIdDoc, "College ID Card");
+        saveDocument(savedRequest, admissionLetterDoc, "Admission Letter");
+        saveDocument(savedRequest, previousFeeReceiptDoc, "Previous Fee Receipt");
+
         if (feeStructurePath != null) {
-            request.setFeeStructurePath(feeStructurePath);
-            // If this doc also serves as the "College Notice" proof for verification, set that too:
-            request.setCollegeNoticePath(feeStructurePath); 
-            requestRepo.save(request);
+            savedRequest.setFeeStructurePath(feeStructurePath);
+            savedRequest.setCollegeNoticePath(feeStructurePath);
+            requestRepo.save(savedRequest);
         }
 
-        return ResponseEntity.ok(StudentRequestMapper.toStudent(request));
+        return ResponseEntity.ok(ApiResponse.success(StudentRequestMapper.toStudent(savedRequest), "Request created"));
     }
 
-    // ================= MY REQUESTS =================
-    @GetMapping
-    public ResponseEntity<?> myRequests() {
+    @GetMapping("/request")
+public ResponseEntity<?> myRequests() {
+    User student = currentUserService.getCurrentUser();
+    List<StudentRequest> requests = service.getMyRequests(student, Pageable.unpaged()).getContent();
+    return ResponseEntity.ok(ApiResponse.success(
+            requests.stream().map(StudentRequestMapper::toStudentList).toList(), // ✅ list mapper
+            "Fetched successfully"
+    ));
+}
 
-        User student = currentUserService.getCurrentUser();
-        // Note: The service method getMyRequests returns a Page, but this endpoint returns a List.
-        // This might be intentional for a simple "get all" endpoint.
-        // For pagination support, you would need to adjust the service call and response.
-        List<StudentRequest> requests = service.getMyRequests(student, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        
-        return ResponseEntity.ok(requests.stream().map(StudentRequestMapper::toStudent).toList());
-    }
-
-    // ================= SINGLE REQUEST =================
-    @GetMapping("/{id}")
+    // ✅ SINGLE REQUEST
+    @GetMapping("/request/{id}")
     public ResponseEntity<?> myRequest(@PathVariable Long id) {
-
         User student = currentUserService.getCurrentUser();
-
         StudentRequest req = service.getMyRequestById(id, student);
-
-        return ResponseEntity.ok(StudentRequestMapper.toStudent(req));
+        return ResponseEntity.ok(ApiResponse.success(StudentRequestMapper.toStudent(req), "Fetched successfully"));
     }
 
-    // ================= TRACKING =================
-    @GetMapping("/{id}/tracking")
+    // ✅ TRACKING
+    @GetMapping("/request/{id}/tracking")
     public ResponseEntity<?> myTracking(@PathVariable Long id) {
-
         User student = currentUserService.getCurrentUser();
         StudentRequest req = service.getMyRequestById(id, student);
-
-        return ResponseEntity.ok(
-                trackingService.getTracking(req)
-        );
+        return ResponseEntity.ok(ApiResponse.success(trackingService.getTracking(req), "Tracking fetched"));
     }
 
-    // ================= STUDENT RECEIPT UPLOAD (AFTER DISBURSE) =================
-    @PostMapping(value = "/{id}/upload-receipt", consumes = "multipart/form-data")
-    public ResponseEntity<?> uploadReceipt(
+    // ✅ COMPLETE REQUEST — student uploads fee receipt after PAYMENT_CONFIRMED
+    @PostMapping(value = "/request/{id}/complete", consumes = "multipart/form-data")
+    public ResponseEntity<?> completeRequest(
             @PathVariable Long id,
-            @RequestParam("thankYouMessage") String thankYouMessage,
-            @RequestParam("receipt") MultipartFile receipt
+            @RequestParam("completionMessage") String completionMessage,
+            @RequestParam("completionDocs") List<MultipartFile> completionDocs
     ) throws Exception {
-
         User student = currentUserService.getCurrentUser();
-
-        service.uploadReceipt(
-                id,
-                student,
-                thankYouMessage,
-                receipt
-        );
-
-        return ResponseEntity.ok(
-                Map.of("message", "Receipt uploaded successfully")
-        );
+        service.uploadReceipt(id, student, completionMessage, completionDocs);
+        return ResponseEntity.ok(ApiResponse.success(null, "Completion submitted successfully"));
     }
 
-    // ================= DELETE REQUEST =================
-    @DeleteMapping("/{requestId}")
-    public ResponseEntity<?> deleteRequest(@PathVariable Long requestId) {
+    // ✅ DELETE REQUEST
+    @DeleteMapping("/request/{id}")
+    public ResponseEntity<?> deleteRequest(@PathVariable Long id) {
         User student = currentUserService.getCurrentUser();
-
-        service.deleteRequest(requestId, student);
-
-        return ResponseEntity.ok(java.util.Map.of("message", "Request deleted successfully"));
+        service.deleteRequest(id, student);
+        return ResponseEntity.ok(ApiResponse.success(null, "Request deleted"));
     }
-    
+
+    // ── HELPER ──────────────────────────────────────────────────────────────
     private String saveDocument(StudentRequest request, MultipartFile file, String description) throws Exception {
         if (file != null && !file.isEmpty()) {
             String savedName = fileStorageService.saveFile(file);
             RequestDocument doc = new RequestDocument();
             doc.setRequest(request);
+            doc.setDocType(RequestDocumentType.APPLICATION_DOC);
             doc.setFileName(description + " - " + file.getOriginalFilename());
             doc.setFileType(file.getContentType());
             doc.setFilePath(savedName);

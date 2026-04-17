@@ -18,26 +18,23 @@ public class PublicController {
         this.publicService = publicService;
     }
 
-    // STEP 1: Public Request Page
-    @GetMapping("/request/{requestIdString}")
-    public ResponseEntity<PublicRequestResponse> getPublicRequest(@PathVariable String requestIdString) {
-        long id = publicService.parseRequestId(requestIdString);
+    // ✅ PUBLIC REQUEST PAGE — no auth required
+    // Frontend: apiFetch(`/public/request/${id}`)
+    @GetMapping("/request/{id}")
+    public ResponseEntity<PublicRequestResponse> getPublicRequest(@PathVariable Long id) {
         return ResponseEntity.ok(publicService.getPublicRequest(id));
     }
 
-    // STEP 3: UPI Donation + Screenshot Upload
-    @PostMapping("/request/{requestIdString}/donate")
+    // ✅ ANONYMOUS DONATION — no auth required
+    @PostMapping(value = "/request/{id}/donate", consumes = "multipart/form-data")
     public ResponseEntity<?> submitDonation(
-            @PathVariable String requestIdString,
+            @PathVariable Long id,
             @RequestParam("amount") BigDecimal amount,
             @RequestParam("screenshot") MultipartFile screenshot,
             @RequestParam(value = "donorName", required = false) String donorName,
             @RequestParam(value = "donorEmail", required = false) String donorEmail
     ) throws Exception {
-        long id = publicService.parseRequestId(requestIdString);
         publicService.submitDonation(id, amount, screenshot, donorName, donorEmail);
-        // 🔒 SECURITY: Removed local try-catch to prevent information leakage.
-        // GlobalExceptionHandler will now handle any exceptions safely.
         return ResponseEntity.ok().build();
     }
 }

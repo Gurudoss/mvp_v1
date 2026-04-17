@@ -102,9 +102,8 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-    <groupId>com.razorpay</groupId>
-    <artifactId>razorpay-java</artifactId>
-    <version>1.4.3</version>
+    <groupId>com.fasterxml.jackson.datatype</groupId>
+    <artifactId>jackson-datatype-jsr310</artifactId>
 </dependency>
 <dependency>
     <groupId>org.json</groupId>

@@ -6,17 +6,17 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.ArrayList;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
+import java.util.HashSet;
+import java.util.Set;
 @Entity
 @Table(
-        name = "student_requests",
-        indexes = {
-                @Index(name = "idx_request_status", columnList = "status"),
-                @Index(name = "idx_request_deadline", columnList = "deadline"),
-                @Index(name = "idx_request_created", columnList = "createdAt")
-        }
+    name = "student_requests",
+    indexes = {
+        @Index(name = "idx_request_status",   columnList = "status"),
+        @Index(name = "idx_request_deadline",  columnList = "deadline"),
+        @Index(name = "idx_request_created",   columnList = "createdAt")
+    }
 )
 public class StudentRequest {
 
@@ -24,63 +24,57 @@ public class StudentRequest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // STUDENT
     @ManyToOne
     @JoinColumn(name = "student_id", nullable = false)
     private User student;
 
-    // FUNDING
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amountRequested;
 
-    // 1️⃣ Basic Identity (Snapshot)
     private Integer age;
-    private String phoneNumber;
 
-    // 1️⃣ Education Details (Moved from Profile)
     private String collegeName;
     private String course;
-    private String year; // e.g. "1st", "Final"
+    private String year;
+
+    @Column(name = "student_id_number")
     private String studentIdNumber;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal fundedAmount = BigDecimal.ZERO;
 
-    // 4️⃣ Fee Details Context
     @Column(precision = 12, scale = 2)
     private BigDecimal totalFees;
-    private String feeStructurePath; // 🔹 Fee Info: Explicit file for fee structure
 
-    // 5️⃣ College Verification & Payment
-    private String collegePaymentType; // "BANK" or "LINK" or "UPI"
+    private String feeStructurePath;
+
+    private String collegePaymentType;
+
     @Column(columnDefinition = "TEXT")
-    private String collegePaymentDetails; // Generic text field for details
+    private String collegePaymentDetails;
+
     private String collegeWebsite;
     private String collegeContactNumber;
     private String collegeBankName;
     private String collegeAccountNumber;
     private String collegeIfsc;
     private String collegeUpiId;
-    private String linkedInProfile; // Added per requirement
     private String collegePaymentLink;
-    private String collegeNoticePath; // 🔹 Verification: College Notice / Fee Portal Receipt
+    private String collegeNoticePath;
 
-    // 📷 Profile Photo (Optional but powerful)
-    private String profilePhotoPath;
-
-    // 8️⃣ Story / Context
     @Column(nullable = false, columnDefinition = "TEXT")
-    private String purpose; // Reason for request
+    private String purpose;
+
     @Column(columnDefinition = "TEXT")
     private String familyBackground;
+
     @Column(columnDefinition = "TEXT")
     private String consequence;
 
-    // Section 5: Declaration
     private boolean declarationConfirmed;
-    
-    // Consents
-    private Boolean contactConsent; // Added per requirement
+
+    // FIX: Boolean wrapper (not primitive) — allows null from DB/setter
+    private Boolean contactConsent = false;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -91,299 +85,198 @@ public class StudentRequest {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // REJECTION
     @Column(length = 500)
     private String rejectionReason;
 
     private LocalDateTime verifiedAt;
     private String verifiedBy;
-
-    // DISBURSEMENT
-    private boolean disbursed;
     private String paymentProof;
-    private LocalDateTime disbursedAt;
+    private LocalDateTime paymentConfirmedAt;
 
-    // FINAL RECEIPT
     @Column(length = 500)
     private String feeReceiptPath;
 
     private String receiptUploadedBy;
+    private String completedBy;
 
     @Column(length = 1000)
-    private String completionThankYouMessage;
+    private String completionMessage;
 
     private LocalDateTime completedAt;
 
-    // VERIFICATION BADGES
+    // Verification badges
     private boolean collegeConfirmed;
     private boolean feeDemandLetterVerified;
     private boolean identityChecked;
     private boolean guardianContacted;
-    
-    // Admin Flags (Specific naming from requirement)
-    private Boolean isStudentVerified;
-    private Boolean isParentVerified;
-    private Boolean isCollegeVerified;
+
+    //  FIX: Boolean wrapper for all three — setters accept Boolean,
+    // primitive boolean cannot hold null which causes NullPointerException
+    // when AdminService calls setIsStudentVerified(someNullableValue)
+    @Column(name = "is_student_verified", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean isStudentVerified = false;
+
+    @Column(name = "is_parent_verified", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean isParentVerified = false;
+
+    @Column(name = "is_college_verified", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean isCollegeVerified = false;
 
     private String guardianName;
     private String guardianPhoneNumber;
 
-    // URGENCY
     @Enumerated(EnumType.STRING)
     private UrgencyLevel urgency;
 
-    // 🛡️ FRAUD DETECTION FLAGS (Admin Data)
     private boolean duplicatePhoneFlag;
     private boolean duplicateDocumentFlag;
     private boolean suspiciousActivityFlag;
 
     @Column(columnDefinition = "TEXT")
-    private String verificationNotes; // 🔹 Admin Verification Notes
+    private String verificationNotes;
 
-    // DOCUMENTS
     @OneToMany(
-            mappedBy = "request",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
-            fetch = FetchType.LAZY
+        mappedBy = "request",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true,
+        fetch = FetchType.LAZY
     )
-    private List<RequestDocument> documents = new ArrayList<>();
+    private Set<RequestDocument> documents = new HashSet<>();
 
-    // TRACKING
     @OneToMany(
-            mappedBy = "request",
-            cascade = CascadeType.ALL,
-            fetch = FetchType.LAZY
+        mappedBy = "request",
+        cascade = CascadeType.ALL,
+        fetch = FetchType.LAZY
     )
     @JsonIgnore
     private List<RequestTracking> tracking;
 
+    @OneToMany(
+        mappedBy = "request",
+        cascade = CascadeType.ALL,
+        fetch = FetchType.LAZY
+    )
+    @JsonIgnore
+    private Set<Donation> donations = new HashSet<>();
+
+    
+
     // ===== GETTERS & SETTERS =====
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
-    public User getStudent() {
-        return student;
-    }
+    public User getStudent() { return student; }
+    public void setStudent(User student) { this.student = student; }
 
-    public void setStudent(User student) {
-        this.student = student;
-    }
+    public BigDecimal getAmountRequested() { return amountRequested; }
+    public void setAmountRequested(BigDecimal amountRequested) { this.amountRequested = amountRequested; }
 
-    public BigDecimal getAmountRequested() {
-        return amountRequested;
-    }
+    public BigDecimal getFundedAmount() { return fundedAmount; }
+    public void setFundedAmount(BigDecimal fundedAmount) { this.fundedAmount = fundedAmount; }
 
-    public void setAmountRequested(BigDecimal amountRequested) {
-        this.amountRequested = amountRequested;
-    }
+    public String getPurpose() { return purpose; }
+    public void setPurpose(String purpose) { this.purpose = purpose; }
 
-    public BigDecimal getFundedAmount() {
-        return fundedAmount;
-    }
+    public RequestStatus getStatus() { return status; }
+    public void setStatus(RequestStatus status) { this.status = status; }
 
-    public void setFundedAmount(BigDecimal fundedAmount) {
-        this.fundedAmount = fundedAmount;
-    }
+    public LocalDate getDeadline() { return deadline; }
+    public void setDeadline(LocalDate deadline) { this.deadline = deadline; }
 
-    public String getPurpose() {
-        return purpose;
-    }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 
-    public void setPurpose(String purpose) {
-        this.purpose = purpose;
-    }
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
 
-    public RequestStatus getStatus() {
-        return status;
-    }
+    public LocalDateTime getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(LocalDateTime verifiedAt) { this.verifiedAt = verifiedAt; }
 
-    public void setStatus(RequestStatus status) {
-        this.status = status;
-    }
+    public String getVerifiedBy() { return verifiedBy; }
+    public void setVerifiedBy(String verifiedBy) { this.verifiedBy = verifiedBy; }
 
-    public LocalDate getDeadline() {
-        return deadline;
-    }
+    public String getPaymentProof() { return paymentProof; }
+    public void setPaymentProof(String paymentProof) { this.paymentProof = paymentProof; }
 
-    public void setDeadline(LocalDate deadline) {
-        this.deadline = deadline;
-    }
+    public LocalDateTime getPaymentConfirmedAt() { return paymentConfirmedAt; }
+    public void setPaymentConfirmedAt(LocalDateTime paymentConfirmedAt) { this.paymentConfirmedAt = paymentConfirmedAt; }
 
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+    public UrgencyLevel getUrgency() { return urgency; }
+    public void setUrgency(UrgencyLevel urgency) { this.urgency = urgency; }
 
-    public String getRejectionReason() {
-        return rejectionReason;
-    }
-
-    public void setRejectionReason(String rejectionReason) {
-        this.rejectionReason = rejectionReason;
-    }
-
-    public LocalDateTime getVerifiedAt() {
-        return verifiedAt;
-    }
-
-    public void setVerifiedAt(LocalDateTime verifiedAt) {
-        this.verifiedAt = verifiedAt;
-    }
-
-    public String getVerifiedBy() {
-        return verifiedBy;
-    }
-
-    public void setVerifiedBy(String verifiedBy) {
-        this.verifiedBy = verifiedBy;
-    }
-
-    public boolean isDisbursed() {
-        return disbursed;
-    }
-
-    public void setDisbursed(boolean disbursed) {
-        this.disbursed = disbursed;
-    }
-
-    public String getPaymentProof() {
-        return paymentProof;
-    }
-
-    public void setPaymentProof(String paymentProof) {
-        this.paymentProof = paymentProof;
-    }
-
-    public LocalDateTime getDisbursedAt() {
-        return disbursedAt;
-    }
-
-    public void setDisbursedAt(LocalDateTime disbursedAt) {
-        this.disbursedAt = disbursedAt;
-    }
-
-    public UrgencyLevel getUrgency() {
-        return urgency;
-    }
-
-    public void setUrgency(UrgencyLevel urgency) {
-        this.urgency = urgency;
-    }
-
-    public List<RequestDocument> getDocuments() {
-        return documents;
-    }
-
-    public void setDocuments(List<RequestDocument> documents) {
-        // Fix: Do not replace the PersistentBag collection wrapper if it exists.
-        // This prevents "collection was no longer referenced" Hibernate errors.
+    public Set<RequestDocument> getDocuments() { return documents; }
+    public void setDocuments(Set<RequestDocument> documents) {
         if (this.documents == null) {
             this.documents = documents;
         } else if (this.documents != documents) {
             this.documents.clear();
-            if (documents != null) {
-                this.documents.addAll(documents);
-            }
+            if (documents != null) this.documents.addAll(documents);
         }
     }
 
-    public List<RequestTracking> getTracking() {
-        return tracking;
-    }
+    public List<RequestTracking> getTracking() { return tracking; }
+    public void setTracking(List<RequestTracking> tracking) { this.tracking = tracking; }
 
-    public void setTracking(List<RequestTracking> tracking) {
-        this.tracking = tracking;
-    }
+    public Set<Donation> getDonations() { return donations; }
+    public void setDonations(Set<Donation> donations) { this.donations = donations; }
 
-    public String getFeeReceiptPath() {
-        return feeReceiptPath;
-    }
+    public String getFeeReceiptPath() { return feeReceiptPath; }
+    public void setFeeReceiptPath(String feeReceiptPath) { this.feeReceiptPath = feeReceiptPath; }
 
-    public void setFeeReceiptPath(String feeReceiptPath) {
-        this.feeReceiptPath = feeReceiptPath;
-    }
+    public String getReceiptUploadedBy() { return receiptUploadedBy; }
+    public void setReceiptUploadedBy(String receiptUploadedBy) { this.receiptUploadedBy = receiptUploadedBy; }
 
-    public String getReceiptUploadedBy() {
-        return receiptUploadedBy;
-    }
+    public String getCompletedBy() { return completedBy; }
+    public void setCompletedBy(String completedBy) { this.completedBy = completedBy; }
 
-    public void setReceiptUploadedBy(String receiptUploadedBy) {
-        this.receiptUploadedBy = receiptUploadedBy;
-    }
+    public String getCompletionMessage() { return completionMessage; }
+    public void setCompletionMessage(String completionMessage) { this.completionMessage = completionMessage; }
 
-    public String getCompletionThankYouMessage() {
-        return completionThankYouMessage;
-    }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
 
-    public void setCompletionThankYouMessage(String completionThankYouMessage) {
-        this.completionThankYouMessage = completionThankYouMessage;
-    }
+    public boolean isCollegeConfirmed() { return collegeConfirmed; }
+    public void setCollegeConfirmed(boolean collegeConfirmed) { this.collegeConfirmed = collegeConfirmed; }
 
-    public LocalDateTime getCompletedAt() {
-        return completedAt;
-    }
+    public boolean isFeeDemandLetterVerified() { return feeDemandLetterVerified; }
+    public void setFeeDemandLetterVerified(boolean feeDemandLetterVerified) { this.feeDemandLetterVerified = feeDemandLetterVerified; }
 
-    public void setCompletedAt(LocalDateTime completedAt) {
-        this.completedAt = completedAt;
-    }
+    public boolean isIdentityChecked() { return identityChecked; }
+    public void setIdentityChecked(boolean identityChecked) { this.identityChecked = identityChecked; }
 
-    public boolean isCollegeConfirmed() {
-        return collegeConfirmed;
-    }
+    public boolean isGuardianContacted() { return guardianContacted; }
+    public void setGuardianContacted(boolean guardianContacted) { this.guardianContacted = guardianContacted; }
 
-    public void setCollegeConfirmed(boolean collegeConfirmed) {
-        this.collegeConfirmed = collegeConfirmed;
-    }
-
-    public boolean isFeeDemandLetterVerified() {
-        return feeDemandLetterVerified;
-    }
-
-    public void setFeeDemandLetterVerified(boolean feeDemandLetterVerified) {
-        this.feeDemandLetterVerified = feeDemandLetterVerified;
-    }
-
-    public boolean isIdentityChecked() {
-        return identityChecked;
-    }
-
-    public void setIdentityChecked(boolean identityChecked) {
-        this.identityChecked = identityChecked;
-    }
-
-    public boolean isGuardianContacted() {
-        return guardianContacted;
-    }
-    
-    // Mapped parentVerified to isParentVerified for backward compatibility if needed, 
-    // or just use the new fields.
-    public void setParentVerified(boolean parentVerified) { this.isParentVerified = parentVerified; }
-    public boolean isParentVerified() { return isParentVerified != null && isParentVerified; }
-
+    //  isStudentVerified — Boolean wrapper
     public Boolean getIsStudentVerified() { return isStudentVerified; }
-    public void setIsStudentVerified(Boolean isStudentVerified) { this.isStudentVerified = isStudentVerified; }
-
-    public Boolean getIsParentVerified() { return isParentVerified; }
-    public void setIsParentVerified(Boolean isParentVerified) { this.isParentVerified = isParentVerified; }
-
-    public Boolean getIsCollegeVerified() { return isCollegeVerified; }
-    public void setIsCollegeVerified(Boolean isCollegeVerified) { this.isCollegeVerified = isCollegeVerified; }
-
-    public String getLinkedInProfile() { return linkedInProfile; }
-    public void setLinkedInProfile(String linkedInProfile) { this.linkedInProfile = linkedInProfile; }
-
-    public Boolean getContactConsent() { return contactConsent; }
-    public void setContactConsent(Boolean contactConsent) { this.contactConsent = contactConsent; }
-
-    public void setGuardianContacted(boolean guardianContacted) {
-        this.guardianContacted = guardianContacted;
+    public void setIsStudentVerified(Boolean isStudentVerified) {
+        this.isStudentVerified = isStudentVerified != null ? isStudentVerified : false;
     }
-    
+
+    //  isParentVerified — Boolean wrapper
+    public Boolean getIsParentVerified() { return isParentVerified; }
+    public void setIsParentVerified(Boolean isParentVerified) {
+        this.isParentVerified = isParentVerified != null ? isParentVerified : false;
+    }
+    public boolean isParentVerified() { return Boolean.TRUE.equals(isParentVerified); }
+    public void setParentVerified(boolean parentVerified) { this.isParentVerified = parentVerified; }
+
+    // ✅ isCollegeVerified — Boolean wrapper
+    public Boolean getIsCollegeVerified() { return isCollegeVerified; }
+    public void setIsCollegeVerified(Boolean isCollegeVerified) {
+        this.isCollegeVerified = isCollegeVerified != null ? isCollegeVerified : false;
+    }
+    // ✅ isCollegeVerified() — safe null check, used by mapper toDonor()
+    public boolean isCollegeVerified() { return Boolean.TRUE.equals(isCollegeVerified); }
+
+    // ✅ contactConsent — Boolean wrapper
+    public Boolean getContactConsent() { return contactConsent; }
+    public void setContactConsent(Boolean contactConsent) {
+        this.contactConsent = contactConsent != null ? contactConsent : false;
+    }
+
     public String getGuardianName() { return guardianName; }
     public void setGuardianName(String guardianName) { this.guardianName = guardianName; }
-    
+
     public String getGuardianPhoneNumber() { return guardianPhoneNumber; }
     public void setGuardianPhoneNumber(String guardianPhoneNumber) { this.guardianPhoneNumber = guardianPhoneNumber; }
 
@@ -426,9 +319,6 @@ public class StudentRequest {
     public String getCollegeNoticePath() { return collegeNoticePath; }
     public void setCollegeNoticePath(String collegeNoticePath) { this.collegeNoticePath = collegeNoticePath; }
 
-    public String getProfilePhotoPath() { return profilePhotoPath; }
-    public void setProfilePhotoPath(String profilePhotoPath) { this.profilePhotoPath = profilePhotoPath; }
-
     public String getFamilyBackground() { return familyBackground; }
     public void setFamilyBackground(String familyBackground) { this.familyBackground = familyBackground; }
 
@@ -455,10 +345,15 @@ public class StudentRequest {
 
     public boolean isDuplicatePhoneFlag() { return duplicatePhoneFlag; }
     public void setDuplicatePhoneFlag(boolean duplicatePhoneFlag) { this.duplicatePhoneFlag = duplicatePhoneFlag; }
+
     public boolean isDuplicateDocumentFlag() { return duplicateDocumentFlag; }
     public void setDuplicateDocumentFlag(boolean duplicateDocumentFlag) { this.duplicateDocumentFlag = duplicateDocumentFlag; }
+
     public boolean isSuspiciousActivityFlag() { return suspiciousActivityFlag; }
     public void setSuspiciousActivityFlag(boolean suspiciousActivityFlag) { this.suspiciousActivityFlag = suspiciousActivityFlag; }
+
     public String getVerificationNotes() { return verificationNotes; }
     public void setVerificationNotes(String verificationNotes) { this.verificationNotes = verificationNotes; }
+
+   
 }

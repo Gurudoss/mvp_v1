@@ -10,12 +10,10 @@ import com.trustanddonate.backend.mvp_v1.repository.RefreshTokenRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.security.JwtUtil;
 import com.trustanddonate.backend.mvp_v1.security.LoginAttemptService;
-import org.springframework.transaction.annotation.Transactional;
-
-
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -44,59 +42,56 @@ public class AuthService {
 
     @Transactional
     public void register(String name, String email, String password, Role role) {
-        // 🔒 SECURITY: Prevent user enumeration.
-        // Instead of throwing an error that confirms a user exists, we silently return.
-        // The controller will still send a 201 status, making it appear successful to an attacker.
-        if (userRepo.existsByEmail(email)) {
-            // Optionally, log this attempt for monitoring purposes.
-            return;
-        }
+        // Silent return to prevent user enumeration attacks
+        if (userRepo.existsByEmail(email)) return;
 
         User user = new User();
         user.setName(name);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
         user.setRole(role);
-
         userRepo.save(user);
     }
 
+    // ✅ FIX: returns LoginResponse with token + refreshToken + user DTO
     public LoginResponse login(String email, String password) {
 
         User user = userRepo.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        // 🔒 Centralized lock check
         if (loginAttemptService.isLocked(user)) {
-            throw new AccountLockedException("Account is locked due to too many failed login attempts.");
+            throw new AccountLockedException("Account locked due to too many failed attempts.");
         }
 
-        // ❌ Password wrong? Track failure.
         if (!passwordEncoder.matches(password, user.getPassword())) {
             loginAttemptService.loginFailed(user);
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        // ✅ Success
         loginAttemptService.loginSucceeded(user);
 
-        // 🔄 Ensure single refresh token per user
+        // Single refresh token per user
         refreshRepo.deleteAllByUser(user);
 
-        String accessToken =
-                jwtUtil.generateAccessToken(user.getEmail(), user.getRole().name());
-
+        String accessToken = jwtUtil.generateAccessToken(user.getEmail(), user.getRole().name());
         String refreshToken = jwtUtil.generateRefreshToken();
 
-
-        // Persist refresh token
         RefreshToken rt = new RefreshToken();
         rt.setUser(user);
         rt.setToken(refreshToken);
         rt.setExpiry(LocalDateTime.now().plusDays(7));
         refreshRepo.save(rt);
 
-        return new LoginResponse(accessToken, refreshToken);
+        // ✅ Build user DTO — frontend reads: token, user.id, user.name, user.email, user.role, user.createdAt
+        LoginResponse.UserDto userDto = new LoginResponse.UserDto(
+                String.valueOf(user.getId()),
+                user.getName(),
+                user.getEmail(),
+                user.getRole().name(),
+                user.getCreatedAt() != null ? user.getCreatedAt().toString() : null
+        );
+
+        return new LoginResponse(accessToken, refreshToken, userDto);
     }
 
     @Transactional

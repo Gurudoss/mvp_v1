@@ -18,52 +18,98 @@ import java.util.Optional;
 
 public interface StudentRequestRepository extends JpaRepository<StudentRequest, Long> {
 
+    //  SecureFileController path lookups
     Optional<StudentRequest> findByFeeReceiptPath(String path);
-
-    Optional<StudentRequest> findByProfilePhotoPath(String path);
-
     Optional<StudentRequest> findByFeeStructurePath(String path);
-
     Optional<StudentRequest> findByCollegeNoticePath(String path);
 
-    Page<StudentRequest> findByStudent(User student, Pageable pageable);
-
+    //  Student owns request checks (simple, no fetch — used for ownership checks only)
     Optional<StudentRequest> findByIdAndStudent(Long id, User student);
 
-    @Query("select r from StudentRequest r left join fetch r.documents where r.id = :id and r.student = :student")
-    Optional<StudentRequest> findByIdAndStudentWithDocuments(@Param("id") Long id, @Param("student") User student);
+    //  Student LIST — JOIN FETCH student (User) so mapper can read studentName/studentEmail
+    @Query("SELECT r FROM StudentRequest r JOIN FETCH r.student WHERE r.student = :student")
+    Page<StudentRequest> findByStudentWithUser(
+            @Param("student") User student,
+            Pageable pageable
+    );
 
+    //  Eagerly loads documents to avoid LazyInitializationException
+    @Query("SELECT r FROM StudentRequest r LEFT JOIN FETCH r.documents WHERE r.id = :id AND r.student = :student")
+    Optional<StudentRequest> findByIdAndStudentWithDocuments(
+            @Param("id") Long id,
+            @Param("student") User student
+    );
+
+    //  NEW: Admin Detail View - Fetches Documents AND Donations eagerly
+    @Query("""
+    SELECT DISTINCT r 
+    FROM StudentRequest r
+    LEFT JOIN FETCH r.documents 
+    LEFT JOIN FETCH r.donations
+    WHERE r.id = :id
+""")
+Optional<StudentRequest> findByIdWithAllAssociations(@Param("id") Long id);
+    //  NEW: Donor Detail View - Fetches Documents eagerly (for completion proofs)
+    @Query("SELECT r FROM StudentRequest r LEFT JOIN FETCH r.documents WHERE r.id = :id")
+    Optional<StudentRequest> findByIdWithDocuments(@Param("id") Long id);
+
+    //  ScheduledTaskService — expire overdue requests
     List<StudentRequest> findAllByStatusAndDeadlineBefore(RequestStatus status, LocalDate deadline);
 
+    //  DonorService — fetch single verified request
     Optional<StudentRequest> findByIdAndStatus(Long id, RequestStatus status);
 
+    //  AdminService.verifyDonation — pessimistic lock to prevent race condition
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from StudentRequest r where r.id = :id")
+    @Query("SELECT r FROM StudentRequest r WHERE r.id = :id")
     Optional<StudentRequest> findByIdForUpdate(@Param("id") Long id);
 
-    // 🛡️ ADMIN: DASHBOARD METRICS
+    //  AdminService dashboard metrics
     long countByStatus(RequestStatus status);
-
     long countByStatusIn(List<RequestStatus> statuses);
 
     @Query("SELECT SUM(r.fundedAmount) FROM StudentRequest r")
     BigDecimal sumTotalFundedAmount();
 
-    @Query("SELECT COUNT(DISTINCT r.student.id) FROM StudentRequest r WHERE r.status = 'FUNDED' OR r.status = 'DISBURSED' OR r.status = 'COMPLETED'")
+    @Query("SELECT COUNT(DISTINCT r.student.id) FROM StudentRequest r " +
+           "WHERE r.status IN ('FUNDED', 'PAYMENT_CONFIRMED', 'COMPLETED')")
     long countSupportedStudents();
 
-    // 🛡️ ADMIN: FRAUD DETECTION (Find duplicates)
+    //  AdminService.runFraudChecks — detect duplicate phone numbers
+    List<StudentRequest> findByGuardianPhoneNumber(String phoneNumber);
     List<StudentRequest> findByPhoneNumber(String phoneNumber);
 
-    @Query("SELECT r FROM StudentRequest r JOIN StudentProfile p ON p.user = r.student WHERE " +
-            "(:search IS NULL OR (LOWER(r.purpose) LIKE :search OR LOWER(r.collegeName) LIKE :search OR LOWER(p.fullName) LIKE :search)) " +
-            "AND (:status IS NULL OR r.status = :status) " +
-            "AND (:deadlineBefore IS NULL OR r.deadline < :deadlineBefore)")
-    Page<StudentRequest> findForAdmin(@Param("search") String search, @Param("status") RequestStatus status, @Param("deadlineBefore") LocalDate deadlineBefore, Pageable pageable);
+    //  Admin search — searches studentName via r.student.name (User entity)
+    @Query("SELECT r FROM StudentRequest r JOIN FETCH r.student s " +
+           "WHERE (:search IS NULL OR (" +
+           "  LOWER(s.name)         LIKE :search OR " +
+           "  LOWER(s.email)        LIKE :search OR " +
+           "  LOWER(r.purpose)      LIKE :search OR " +
+           "  LOWER(r.collegeName)  LIKE :search" +
+           ")) " +
+           "AND (:status IS NULL OR r.status = :status) " +
+           "AND (:deadlineBefore IS NULL OR r.deadline < :deadlineBefore)")
+    Page<StudentRequest> findForAdmin(
+            @Param("search") String search,
+            @Param("status") RequestStatus status,
+            @Param("deadlineBefore") LocalDate deadlineBefore,
+            Pageable pageable
+    );
 
-    @Query("SELECT r FROM StudentRequest r WHERE r.status = :status " +
-            "AND (:search IS NULL OR (LOWER(r.purpose) LIKE :search OR LOWER(r.collegeName) LIKE :search)) " +
-            "AND (:minAmount IS NULL OR r.amountRequested >= :minAmount) " +
-            "AND (:maxAmount IS NULL OR r.amountRequested <= :maxAmount)")
-    Page<StudentRequest> searchForDonor(@Param("status") RequestStatus status, @Param("search") String search, @Param("minAmount") BigDecimal minAmount, @Param("maxAmount") BigDecimal maxAmount, Pageable pageable);
+    //  Donor search — only VERIFIED requests visible
+    @Query("SELECT r FROM StudentRequest r JOIN FETCH r.student " +
+           "WHERE r.status = :status " +
+           "AND (:search IS NULL OR (" +
+           "  LOWER(r.purpose)     LIKE :search OR " +
+           "  LOWER(r.collegeName) LIKE :search" +
+           ")) " +
+           "AND (:minAmount IS NULL OR r.amountRequested >= :minAmount) " +
+           "AND (:maxAmount IS NULL OR r.amountRequested <= :maxAmount)")
+    Page<StudentRequest> searchForDonor(
+            @Param("status") RequestStatus status,
+            @Param("search") String search,
+            @Param("minAmount") BigDecimal minAmount,
+            @Param("maxAmount") BigDecimal maxAmount,
+            Pageable pageable
+    );
 }

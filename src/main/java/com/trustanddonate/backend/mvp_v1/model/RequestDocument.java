@@ -18,6 +18,10 @@ public class RequestDocument {
     private String fileType;
     private String filePath;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RequestDocumentType docType = RequestDocumentType.APPLICATION_DOC;
+
     // getters & setters
     public Long getId() { return id; }
 
@@ -32,4 +36,7 @@ public class RequestDocument {
 
     public String getFilePath() { return filePath; }
     public void setFilePath(String filePath) { this.filePath = filePath; }
+
+    public RequestDocumentType getDocType() { return docType; }
+    public void setDocType(RequestDocumentType docType) { this.docType = docType; }
 }

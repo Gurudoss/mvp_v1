@@ -10,14 +10,13 @@ import com.trustanddonate.backend.mvp_v1.security.JwtUtil;
 import com.trustanddonate.backend.mvp_v1.service.AuthService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.ResponseEntity;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-
-
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -30,58 +29,44 @@ public class AuthController {
     @Value("${app.security.cookie.secure:false}")
     private boolean secureCookie;
 
-    public AuthController(
-            AuthService authService,
-            RefreshTokenRepository refreshRepo,
-            JwtUtil jwtUtil
-    ) {
+    public AuthController(AuthService authService, RefreshTokenRepository refreshRepo, JwtUtil jwtUtil) {
         this.authService = authService;
         this.refreshRepo = refreshRepo;
         this.jwtUtil = jwtUtil;
     }
-    
+
+    // ✅ REGISTER
     @PostMapping("/register")
-    public ResponseEntity<?> register(
-        @Valid @RequestBody RegisterRequest request
-        ) {
-                // SECURITY: Prevent public registration of Admins
-                if (request.getRole() == Role.ADMIN) {
-                    return ResponseEntity.status(403).body(java.util.Map.of("error", "Admin registration is restricted."));
-                }
-
-                authService.register(
-                        request.getName(),
-                        request.getEmail(),
-                        request.getPassword(),
-                        request.getRole()
-                        );
-                        return ResponseEntity.status(201).body(java.util.Map.of("message", "User registered"));
-                }
-
-
-
-
-    // LOGIN
-    @PostMapping("/login")
-    public ResponseEntity<?> login(
-            @RequestBody LoginRequest request,
-            HttpServletResponse response
-    ) {
-        LoginResponse tokens = authService.login(request.getEmail(), request.getPassword());
-        Cookie cookie = new Cookie("refreshToken", tokens.getRefreshToken());
-        cookie.setHttpOnly(true);
-        cookie.setSecure(secureCookie); // Configurable for prod
-        cookie.setPath("/auth/refresh");
-        cookie.setMaxAge(7 * 24 * 60 * 60);
-
-        response.addCookie(cookie);
-
-        return ResponseEntity.ok(
-                new LoginResponse(tokens.getAccessToken(), null)
-        );
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        if (request.getRole() == Role.ADMIN) {
+            return ResponseEntity.status(403).body(Map.of("error", "Admin registration is restricted."));
+        }
+        authService.register(request.getName(), request.getEmail(), request.getPassword(), request.getRole());
+        return ResponseEntity.status(201).body(Map.of("message", "User registered"));
     }
 
-    // REFRESH (ROTATION)
+    // ✅ LOGIN — FIX: returns { token, user } matching frontend expectation
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
+        // authService.login() now returns LoginResponse with token + user populated
+        LoginResponse loginResponse = authService.login(request.getEmail(), request.getPassword());
+
+        // Refresh token goes in HttpOnly cookie only — never in body
+        Cookie cookie = new Cookie("refreshToken", loginResponse.getRefreshToken());
+        cookie.setHttpOnly(true);
+        cookie.setSecure(secureCookie);
+        cookie.setPath("/auth/refresh");
+        cookie.setMaxAge(7 * 24 * 60 * 60);
+        response.addCookie(cookie);
+
+        // ✅ Return { token, user } — frontend reads token + user from this
+        return ResponseEntity.ok(Map.of(
+                "token", loginResponse.getToken(),
+                "user", loginResponse.getUser()
+        ));
+    }
+
+    // ✅ REFRESH TOKEN ROTATION — unchanged, correct
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(
             @CookieValue(name = "refreshToken", required = false) String token,
@@ -89,17 +74,13 @@ public class AuthController {
     ) {
         if (token == null) return ResponseEntity.status(401).build();
 
-        RefreshToken rt = refreshRepo.findByToken(token)
-                .orElse(null);
-
-        if (rt == null) return ResponseEntity.status(401).body(java.util.Map.of("error", "Invalid refresh token"));
-
+        RefreshToken rt = refreshRepo.findByToken(token).orElse(null);
+        if (rt == null) return ResponseEntity.status(401).body(Map.of("error", "Invalid refresh token"));
         if (rt.getExpiry().isBefore(LocalDateTime.now())) {
             refreshRepo.delete(rt);
-            return ResponseEntity.status(401).body(java.util.Map.of("error", "Refresh token expired"));
+            return ResponseEntity.status(401).body(Map.of("error", "Refresh token expired"));
         }
 
-        // ROTATE
         refreshRepo.delete(rt);
 
         String newRefresh = jwtUtil.generateRefreshToken();
@@ -109,24 +90,20 @@ public class AuthController {
         newRt.setExpiry(LocalDateTime.now().plusDays(7));
         refreshRepo.save(newRt);
 
-        String newAccess =
-                jwtUtil.generateAccessToken(
-                        rt.getUser().getEmail(),
-                        rt.getUser().getRole().name()
-                );
+        String newAccess = jwtUtil.generateAccessToken(rt.getUser().getEmail(), rt.getUser().getRole().name());
 
         Cookie cookie = new Cookie("refreshToken", newRefresh);
         cookie.setHttpOnly(true);
         cookie.setSecure(secureCookie);
         cookie.setPath("/auth/refresh");
         cookie.setMaxAge(7 * 24 * 60 * 60);
-
         response.addCookie(cookie);
 
-        return ResponseEntity.ok(new LoginResponse(newAccess, null));
+        // Refresh only returns new access token — no user object needed
+        return ResponseEntity.ok(Map.of("token", newAccess));
     }
 
-    // LOGOUT (NO 403 EVER)
+    // ✅ LOGOUT — unchanged, correct
     @PostMapping("/logout")
     public ResponseEntity<?> logout(
             @CookieValue(name = "refreshToken", required = false) String token,
@@ -138,7 +115,6 @@ public class AuthController {
         cookie.setHttpOnly(true);
         cookie.setPath("/auth/refresh");
         cookie.setMaxAge(0);
-
         response.addCookie(cookie);
 
         return ResponseEntity.ok("Logged out");

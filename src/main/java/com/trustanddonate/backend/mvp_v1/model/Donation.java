@@ -12,34 +12,41 @@ public class Donation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // null for anonymous donors (public page donations)
     @ManyToOne
-    @JoinColumn(name = "donor_id", nullable = true) // Allow null for anonymous donors
+    @JoinColumn(name = "donor_id", nullable = true)
     private User donor;
 
     @ManyToOne
+    @JoinColumn(name = "request_id", nullable = false)
     private StudentRequest request;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
-    // 🔹 Transaction Data
-    @Column(name = "transaction_id", unique = true)
+    @Column(name = "transaction_id")
     private String transactionId;
 
     private LocalDateTime donatedAt = LocalDateTime.now();
 
-    // STEP 3: Concierge MVP fields
     private String paymentScreenshotPath;
 
+    // false = pending admin verification, true = verified
     private boolean verified = false;
 
+    // ✅ NEW — for anonymous donors from the public page
+    // PublicService.submitDonation() sets these when donor is not logged in
+    @Column(name = "anonymous_donor_name")
     private String anonymousDonorName;
+
+    @Column(name = "anonymous_donor_email")
     private String anonymousDonorEmail;
 
-    private String razorpayOrderId;
-    private String razorpayPaymentId;
+    private String note; // for admin notes on partial acceptance, rejections, etc.
 
-    // GETTERS / SETTERS
+     // ===== CONSTRUCTORS =====
+
+    // ===== GETTERS & SETTERS =====
 
     public Long getId() { return id; }
 
@@ -56,25 +63,27 @@ public class Donation {
     public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
 
     public LocalDateTime getDonatedAt() { return donatedAt; }
-
-    public LocalDateTime getCreatedAt() { return donatedAt; }
+    public LocalDateTime getCreatedAt() { return donatedAt; } // alias
 
     public String getPaymentScreenshotPath() { return paymentScreenshotPath; }
-    public void setPaymentScreenshotPath(String paymentScreenshotPath) { this.paymentScreenshotPath = paymentScreenshotPath; }
+    public void setPaymentScreenshotPath(String paymentScreenshotPath) {
+        this.paymentScreenshotPath = paymentScreenshotPath;
+    }
 
     public boolean isVerified() { return verified; }
     public void setVerified(boolean verified) { this.verified = verified; }
 
+    // ✅ Anonymous donor fields
     public String getAnonymousDonorName() { return anonymousDonorName; }
-    public void setAnonymousDonorName(String anonymousDonorName) { this.anonymousDonorName = anonymousDonorName; }
+    public void setAnonymousDonorName(String anonymousDonorName) {
+        this.anonymousDonorName = anonymousDonorName;
+    }
 
     public String getAnonymousDonorEmail() { return anonymousDonorEmail; }
-    public void setAnonymousDonorEmail(String anonymousDonorEmail) { this.anonymousDonorEmail = anonymousDonorEmail; }
+    public void setAnonymousDonorEmail(String anonymousDonorEmail) {
+        this.anonymousDonorEmail = anonymousDonorEmail;
+    }
 
-    public String getRazorpayOrderId() { return razorpayOrderId; }
-    public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
-
-    public String getRazorpayPaymentId() { return razorpayPaymentId; }
-    public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
-
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
 }

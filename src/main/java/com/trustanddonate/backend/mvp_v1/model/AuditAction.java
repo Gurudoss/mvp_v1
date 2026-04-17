@@ -1,10 +1,14 @@
 package com.trustanddonate.backend.mvp_v1.model;
-import com.trustanddonate.backend.mvp_v1.model.AdminAuditLog;
+
 public enum AuditAction {
     REQUEST_CREATED,
     REQUEST_VERIFIED,
     REQUEST_REJECTED,
     REQUEST_FUNDED,
+    PAYMENT_CONFIRMED,
+    REQUEST_COMPLETED,
     DONATION_MADE,
-    LOGIN_FAILED
+    LOGIN_FAILED,
+    VERIFY_DONATION,
+    UPDATE_VERIFICATION
 }

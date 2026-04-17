@@ -34,9 +34,9 @@ public final class RequestStateGuard {
 
 
     public static void ensureCanComplete(RequestStatus status) {
-        if (status != RequestStatus.DISBURSED) {
+        if (status != RequestStatus.PAYMENT_CONFIRMED) {
             throw new IllegalStateException(
-                "Only DISBURSED requests can be marked as complete"
+                "Only PAYMENT_CONFIRMED requests can be marked as complete"
             );
         }
     }
