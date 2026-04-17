@@ -39,6 +39,7 @@ public class StudentRequest {
 
     @Column(name = "student_id_number")
     private String studentIdNumber;
+    private String phoneNumber;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal fundedAmount = BigDecimal.ZERO;
@@ -246,13 +247,13 @@ public class StudentRequest {
     public boolean isGuardianContacted() { return guardianContacted; }
     public void setGuardianContacted(boolean guardianContacted) { this.guardianContacted = guardianContacted; }
 
-    //  isStudentVerified — Boolean wrapper
+    // ✅ isStudentVerified — Boolean wrapper
     public Boolean getIsStudentVerified() { return isStudentVerified; }
     public void setIsStudentVerified(Boolean isStudentVerified) {
         this.isStudentVerified = isStudentVerified != null ? isStudentVerified : false;
     }
 
-    //  isParentVerified — Boolean wrapper
+    // ✅ isParentVerified — Boolean wrapper
     public Boolean getIsParentVerified() { return isParentVerified; }
     public void setIsParentVerified(Boolean isParentVerified) {
         this.isParentVerified = isParentVerified != null ? isParentVerified : false;
