@@ -51,19 +51,48 @@ public ResponseEntity<?> searchRequests(
 
     // ✅ GET SINGLE REQUEST — mapper must include completionMessage, completionDocs, completedBy
     @GetMapping("/request/{id}")
-    public ResponseEntity<?> getRequestById(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(
-                StudentRequestMapper.toDonor(donorService.getVerifiedRequestById(id)),
-                "Request fetched"
-        ));
-    }
+public ResponseEntity<?> getRequestById(
+        @PathVariable Long id
+) {
+
+    var donor =
+            currentUserService.getCurrentUser();
+
+    return ResponseEntity.ok(
+            ApiResponse.success(
+                    StudentRequestMapper.toDonor(
+                            donorService.getVerifiedRequestById(
+                                    id,
+                                    donor
+                            )
+                    ),
+                    "Request fetched"
+            )
+    );
+}
 
     // ✅ TRACKING
-    @GetMapping("/request/{id}/tracking")
-    public ResponseEntity<?> donorTracking(@PathVariable Long id) {
-        var req = donorService.getVerifiedRequestById(id);
-        return ResponseEntity.ok(ApiResponse.success(trackingService.getTracking(req), "Tracking fetched"));
-    }
+   @GetMapping("/request/{id}/tracking")
+public ResponseEntity<?> donorTracking(
+        @PathVariable Long id
+) {
+
+    var donor =
+            currentUserService.getCurrentUser();
+
+    var req =
+            donorService.getVerifiedRequestById(
+                    id,
+                    donor
+            );
+
+    return ResponseEntity.ok(
+            ApiResponse.success(
+                    trackingService.getTracking(req),
+                    "Tracking fetched"
+            )
+    );
+}
 
     // ✅ UPLOAD PAYMENT PROOF
     // FIX: removed duplicate @RequestParam("requestId") — id comes from @PathVariable only
@@ -74,12 +103,23 @@ public ResponseEntity<?> searchRequests(
             @RequestParam("transactionId") String transactionId,
             @RequestParam("paymentProof") MultipartFile paymentProof
     ) throws Exception {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+    throw new IllegalArgumentException("Invalid amount");
+
+}
+if (transactionId == null || transactionId.isBlank()) {
+    throw new IllegalArgumentException("Transaction ID required");
+}
+if (paymentProof == null || paymentProof.isEmpty()) {
+    throw new IllegalArgumentException("Payment proof required");
+}
+
         var donor = currentUserService.getCurrentUser();
         donorService.submitDonationProof(requestId, amount, transactionId, paymentProof, donor);
         return ResponseEntity.ok(ApiResponse.success(null, "Payment proof submitted"));
     }
 
-    // ✅ MY DONATIONS HISTORY
+    //  MY DONATIONS HISTORY
     @GetMapping("/my-donations")
     public ResponseEntity<?> myDonations() {
         var donor = currentUserService.getCurrentUser();

@@ -27,6 +27,7 @@ public class AdminService {
     private final AdminAuditLogRepository auditRepo;
     private final FileStorageService fileStorageService;
     private final RequestDocumentRepository docRepo;
+    private final StudentProfileRepository profileRepo;
 
     public AdminService(
             StudentRequestRepository requestRepo,
@@ -34,7 +35,8 @@ public class AdminService {
             RequestTrackingService trackingService,
             AdminAuditLogRepository auditRepo,
             FileStorageService fileStorageService,
-            RequestDocumentRepository docRepo
+            RequestDocumentRepository docRepo,
+            StudentProfileRepository profileRepo
     ) {
         this.requestRepo = requestRepo;
         this.donationRepo = donationRepo;
@@ -42,6 +44,7 @@ public class AdminService {
         this.auditRepo = auditRepo;
         this.fileStorageService = fileStorageService;
         this.docRepo = docRepo;
+        this.profileRepo = profileRepo;
     }
 
     // ✅ DASHBOARD METRICS
@@ -84,15 +87,16 @@ public class AdminService {
         );
     }
 
+
     // ✅ VERIFY REQUEST → CREATED → VERIFIED
     @Transactional
     public void verifyRequest(Long requestId, User admin) {
         StudentRequest request = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        if (request.getStatus() != RequestStatus.CREATED) {
-            throw new IllegalStateException("Only CREATED requests can be verified.");
-        }
+        if (request.getStatus() != RequestStatus.READY_FOR_REVIEW) {
+    throw new IllegalStateException("Only READY_FOR_REVIEW requests can be verified.");
+}
 
         request.setStatus(RequestStatus.VERIFIED);
         request.setVerifiedBy(admin.getName());
@@ -108,10 +112,14 @@ public class AdminService {
     public void rejectRequest(Long requestId, User admin, String reason) {
         StudentRequest request = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
+        if (request.getStatus() == RequestStatus.COMPLETED) {
+    throw new IllegalStateException("Cannot reject completed request");
+}
 
         request.setStatus(RequestStatus.REJECTED);
         request.setRejectionReason(reason);
         requestRepo.save(request);
+        
 
         trackingService.track(request, RequestStatus.REJECTED, "ADMIN", "Rejected. Reason: " + reason);
         logAudit(admin.getEmail(), "REJECT_REQUEST", "Request ID: " + requestId);
@@ -204,6 +212,75 @@ public void verifyDonation(Long donationId, User admin) {
         logAudit(admin.getEmail(), "CONFIRM_PAYMENT", "Request ID: " + requestId);
     }
 
+    @Transactional
+public void rejectDonation(
+        Long donationId,
+        String reason
+) {
+
+    Donation donation =
+            donationRepo.findById(donationId)
+            .orElseThrow(() ->
+                new RuntimeException("Donation not found"));
+
+    donation.setPaymentRejected(true);
+    donation.setVerified(false);
+    donation.setPaymentRejectionReason(reason);
+
+    donationRepo.save(donation);
+}
+
+    @Transactional
+public void savePaymentConfirmation(
+
+        Long requestId,
+        String message,
+        MultipartFile file
+
+) throws Exception {
+
+    StudentRequest req =
+            requestRepo.findById(requestId)
+                    .orElseThrow(() ->
+                            new RuntimeException(
+                                    "Request not found"
+                            )
+                    );
+
+    // ✅ VALIDATION
+    if (file == null || file.isEmpty()) {
+        throw new IllegalArgumentException(
+                "Confirmation proof required"
+        );
+    }
+
+    // ✅ SAVE FILE
+    String savedFile =
+            fileStorageService.saveFile(file);
+
+    // ✅ SAVE MESSAGE
+    req.setPaymentConfirmationMessage(
+            message
+    );
+
+    // ✅ SAVE FILE PATH
+    req.setPaymentConfirmationFile(
+            savedFile
+    );
+    req.setStatus(RequestStatus.PAYMENT_CONFIRMED);
+
+    // ✅ TRACKING
+    trackingService.track(
+            req,
+            RequestStatus.PAYMENT_CONFIRMED,
+            "ADMIN",
+            "Payment confirmation uploaded"
+    );
+
+    // ✅ SAVE REQUEST
+    requestRepo.save(req);
+}
+
     // ✅ POST PUBLIC UPDATE
     public void postPublicUpdate(Long requestId, User admin, String message) {
         StudentRequest req = requestRepo.findById(requestId)
@@ -219,6 +296,10 @@ public void verifyDonation(Long donationId, User admin) {
     ) throws Exception {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
+
+        if (req.getStatus() != RequestStatus.PAYMENT_CONFIRMED && req.getStatus() != RequestStatus.FUNDED) {
+            throw new IllegalStateException("Request must be FUNDED or PAYMENT_CONFIRMED before manual completion.");
+        }
 
         String path = fileStorageService.saveFile(completionDocs);
 
@@ -252,7 +333,10 @@ public void verifyDonation(Long donationId, User admin) {
         StudentRequest request = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        List<StudentRequest> duplicates = requestRepo.findByPhoneNumber(request.getPhoneNumber());
+        StudentProfile profile = profileRepo.findByUserId(request.getStudent().getId())
+                .orElseThrow(() -> new RuntimeException("Student profile not found"));
+
+        List<StudentRequest> duplicates = requestRepo.findByStudentProfilePhoneNumber(profile.getPhoneNumber());
         request.setDuplicatePhoneFlag(duplicates.size() > 1);
         request.setDuplicateDocumentFlag(false);
         request.setSuspiciousActivityFlag(duplicates.size() > 1);

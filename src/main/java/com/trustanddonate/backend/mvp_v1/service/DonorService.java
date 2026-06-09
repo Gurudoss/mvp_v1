@@ -2,6 +2,8 @@ package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.DonorDashboardResponse;
 import com.trustanddonate.backend.mvp_v1.dto.response.DonorTransactionResponse;
+import com.trustanddonate.backend.mvp_v1.dto.response.DonorRequestResponse;
+import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -67,21 +69,29 @@ public class DonorService {
             BigDecimal maxAmount,
             Pageable pageable
     ) {
-        return requestRepo.searchForDonor(
-                RequestStatus.VERIFIED,
-                (search != null && !search.isBlank()) ? "%" + search.toLowerCase() + "%" : null,
-                minAmount,
-                maxAmount,
-                pageable
-        );
+        return requestRepo.searchForDonorStatuses(
+            List.of(
+                    RequestStatus.VERIFIED,
+                    RequestStatus.FUNDED,
+                    RequestStatus.PAYMENT_CONFIRMED,
+                    RequestStatus.COMPLETED
+            ),
+            (search != null && !search.isBlank())
+                    ? "%" + search.toLowerCase() + "%"
+                    : null,
+            minAmount,
+            maxAmount,
+            pageable
+    );
     }
+   
 
     //  FIX: donor detail page shows FUNDED, PAYMENT_CONFIRMED, COMPLETED too
     // Previous code only fetched VERIFIED — donor can't see completion proof or funded state
     @Transactional(readOnly = true)
-    public StudentRequest getVerifiedRequestById(Long id) {
+    public StudentRequest getVerifiedRequestById(Long id,User donor) {
         //  FIX: Use JOIN FETCH to load documents eagerly
-        StudentRequest req = requestRepo.findByIdWithDocuments(id)
+        StudentRequest req = requestRepo.findByIdWithDocumentsAndDonations(id)
                 .filter(r ->
                         r.getStatus() == RequestStatus.VERIFIED ||
                         r.getStatus() == RequestStatus.FUNDED ||
@@ -90,18 +100,64 @@ public class DonorService {
                 )
                 .orElseThrow(() -> new RuntimeException("Request not found or not accessible"));
 
+                req.setDonations(
+    req.getDonations()
+        .stream()
+        .filter(d ->
+            d.getDonor() != null &&
+            d.getDonor().getId()
+                .equals(donor.getId())
+        )
+        .collect(java.util.stream.Collectors.toSet())
+);
+
+        boolean donorHasDonation =
+        req.getDonations() != null &&
+        !req.getDonations().isEmpty();
+
+        boolean paymentPending =
+        req.getDonations()
+            .stream()
+            .anyMatch(d ->
+                !d.isVerified()
+            );
+
+boolean paymentConfirmed =
+        req.getDonations()
+            .stream()
+            .anyMatch(Donation::isVerified);
+
+            req.setHasDonated(
+    donorHasDonation
+);
+
+req.setPaymentPending(
+    paymentPending
+);
+
+req.setPaymentConfirmed(
+    paymentConfirmed
+);
+
+
+
+
+
         return req;
     }
 
     //  FUND REQUEST (pledge/tracking)
     @Transactional
     public StudentRequest fund(User donor, Long requestId, BigDecimal amount, String idempotencyKey) {
-        StudentRequest req = getVerifiedRequestById(requestId);
+        StudentRequest req = getVerifiedRequestById(requestId,donor);
 
         Donation donation = new Donation();
         donation.setDonor(donor);
         donation.setRequest(req);
         donation.setAmount(amount);
+        if (donationRepo.existsByTransactionId(idempotencyKey)) {
+    throw new RuntimeException("Duplicate transaction");
+}
         donation.setTransactionId(idempotencyKey);
         donation.setVerified(false);
         donationRepo.save(donation);
@@ -121,13 +177,21 @@ public class DonorService {
         StudentRequest req = requestRepo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
 
-        if (req.getFundedAmount().compareTo(req.getAmountRequested()) >= 0) {
-        throw new RuntimeException("Request already fully funded");
-    }
-
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Donation amount must be positive");
         }
+
+        // 1. already funded check
+if (req.getFundedAmount().compareTo(req.getAmountRequested()) >= 0) {
+    throw new RuntimeException("Request already fully funded");
+}
+
+if (donationRepo.existsByTransactionId(transactionId)) {
+    throw new RuntimeException("Duplicate transaction");
+}
+
+
+       
 
         String proofPath = fileStorageService.saveFile(proof);
 
@@ -135,12 +199,20 @@ public class DonorService {
         donation.setRequest(req);
         donation.setDonor(donor);
         donation.setAmount(amount);
+       
         donation.setTransactionId(transactionId);
         donation.setPaymentScreenshotPath(proofPath);
         donation.setVerified(false);
         donationRepo.save(donation);
+        // AFTER saving donation
 
-        trackingService.track(req, req.getStatus(), "DONOR", "Payment proof submitted by donor");
+
+trackingService.track(
+    req,
+    req.getStatus(),
+    "DONOR",
+    "Payment proof submitted and waiting for verification"
+);
     }
 
     // ── PRIVATE HELPER ──────────────────────────────────────────────────────
@@ -166,7 +238,7 @@ public class DonorService {
                 d.getDonatedAt(),
                 d.isVerified() ? "VERIFIED" : "PENDING",
                 d.getPaymentScreenshotPath() != null
-                        ? baseUrl + "/files/" + d.getPaymentScreenshotPath()
+                        ? baseUrl + "/files/secure/" + d.getPaymentScreenshotPath()
                         : null
         );
     }

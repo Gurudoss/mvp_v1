@@ -44,6 +44,15 @@ public class Donation {
 
     private String note; // for admin notes on partial acceptance, rejections, etc.
 
+private boolean paymentRejected;
+
+@Column(length = 500)
+private String paymentRejectionReason;
+
+private LocalDateTime rejectedAt;
+
+private String rejectedBy;
+
      // ===== CONSTRUCTORS =====
 
     // ===== GETTERS & SETTERS =====
@@ -86,4 +95,18 @@ public class Donation {
 
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+
+    public boolean isPaymentRejected() { return paymentRejected; }
+    public void setPaymentRejected(boolean paymentRejected) { this.paymentRejected = paymentRejected; }
+
+    public String getPaymentRejectionReason() { return paymentRejectionReason; }
+    public void setPaymentRejectionReason(String paymentRejectionReason) { this.paymentRejectionReason = paymentRejectionReason; }
+
+    public LocalDateTime getRejectedAt() { return rejectedAt; }
+    public void setRejectedAt(LocalDateTime rejectedAt) { this.rejectedAt = rejectedAt; }
+
+    public String getRejectedBy() { return rejectedBy; }
+    public void setRejectedBy(String rejectedBy) { this.rejectedBy = rejectedBy; }
+
+
 }

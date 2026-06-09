@@ -25,8 +25,8 @@ public class User {
     private Role role;
 
     // 💸 DONOR DATA: Basic Info & Trust Layer
-    @Column(length = 20)
-    private String phoneNumber; // OTP verified phone for Donors
+   @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+private StudentProfile studentProfile; // OTP verified phone for Donors
 
     private boolean isVerifiedDonor = false; // Trust Signal
 
@@ -48,6 +48,10 @@ public class User {
 
     @Column(columnDefinition = "TIMESTAMP")
     private LocalDateTime lockUntil;
+
+    private String resetOtp;
+
+    private LocalDateTime resetOtpExpiry;
 
     // ===== GETTERS / SETTERS =====
 
@@ -89,8 +93,14 @@ public class User {
         this.role = role;
     }
 
-    public String getPhoneNumber() { return phoneNumber; }
-    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+    public StudentProfile getStudentProfile() {
+        return studentProfile;
+    }
+    
+    public void setStudentProfile(StudentProfile studentProfile) {
+        this.studentProfile = studentProfile;
+    }
+
 
     public boolean isVerifiedDonor() { return isVerifiedDonor; }
     public void setVerifiedDonor(boolean verifiedDonor) { isVerifiedDonor = verifiedDonor; }
@@ -127,5 +137,21 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getResetOtp() {
+        return resetOtp;
+    }
+
+    public void setResetOtp(String resetOtp) {
+        this.resetOtp = resetOtp;
+    }
+
+    public LocalDateTime getResetOtpExpiry() {
+        return resetOtpExpiry;
+    }
+
+    public void setResetOtpExpiry(LocalDateTime resetOtpExpiry) {
+        this.resetOtpExpiry = resetOtpExpiry;
     }
 }

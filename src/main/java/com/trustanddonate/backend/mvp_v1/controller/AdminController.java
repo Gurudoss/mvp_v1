@@ -10,6 +10,7 @@ import com.trustanddonate.backend.mvp_v1.model.User;
 import com.trustanddonate.backend.mvp_v1.service.AdminService;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.RequestTrackingService;
+import com.trustanddonate.backend.mvp_v1.dto.request.RejectDonationRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -84,14 +85,23 @@ public ResponseEntity<?> searchRequests(
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(@PathVariable Long id, @RequestBody RejectRequestDto dto) {
         User admin = currentUserService.getCurrentUser();
-        adminService.rejectRequest(id, admin, dto.getReason());
+        
+        if (dto.getReason() == null || dto.getReason().isBlank()) {
+    throw new IllegalArgumentException("Reject reason is required");
+        }
+
+    adminService.rejectRequest(id, admin, dto.getReason());
         return ResponseEntity.ok(ApiResponse.success(null, "Request rejected"));
     }
 
     // ✅ GET UNVERIFIED DONATIONS LIST
     @GetMapping("/donations/unverified")
 public ResponseEntity<?> getUnverifiedDonations(Pageable pageable) {
-
+    pageable = PageRequest.of(
+    pageable.getPageNumber(),
+    Math.min(pageable.getPageSize(), 50),
+    Sort.by("createdAt").descending()
+);
     return ResponseEntity.ok(ApiResponse.success(
             adminService.getUnverifiedDonations(pageable),
             "Fetched"
@@ -114,6 +124,54 @@ public ResponseEntity<?> getUnverifiedDonations(Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(null, "Payment confirmed"));
     }
 
+   @PostMapping("/donations/{id}/reject")
+public ResponseEntity<?> rejectDonation(
+        @PathVariable Long id,
+        @RequestBody RejectDonationRequest request
+) {
+
+    adminService.rejectDonation(
+        id,
+        request.getReason()
+    );
+
+    return ResponseEntity.ok(
+        ApiResponse.success(
+            null,
+            "Donation rejected"
+        )
+    );
+}
+    
+    @PostMapping(
+    "/requests/{id}/payment-confirmation"
+)
+public ResponseEntity<?> savePaymentConfirmation(
+
+        @PathVariable Long id,
+
+        @RequestParam("message")
+        String message,
+
+        @RequestParam("file")
+        MultipartFile file
+
+) throws Exception {
+
+    adminService.savePaymentConfirmation(
+            id,
+            message,
+            file
+    );
+
+    return ResponseEntity.ok(
+            ApiResponse.success(
+                    null,
+                    "Payment confirmation saved"
+            )
+    );
+}
+
     // ✅ POST PUBLIC UPDATE
     @PostMapping("/request/{requestId}/update")
     public ResponseEntity<?> postPublicUpdate(
@@ -125,7 +183,7 @@ public ResponseEntity<?> getUnverifiedDonations(Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(null, "Public update posted"));
     }
 
-    // ✅ ADMIN BACKUP COMPLETION UPLOAD
+    //  ADMIN BACKUP COMPLETION UPLOAD
     // Frontend: adminApi.uploadCompletion(id, file, note) → POST /admin/request/{id}/complete
     @PostMapping(value = "/request/{id}/complete", consumes = "multipart/form-data")
     public ResponseEntity<?> uploadCompletion(
@@ -134,7 +192,10 @@ public ResponseEntity<?> getUnverifiedDonations(Pageable pageable) {
             @RequestParam(value = "completionMessage", required = false) String completionMessage
     ) throws Exception {
         User admin = currentUserService.getCurrentUser();
-        adminService.completeRequestByAdmin(id, admin, completionDocs, completionMessage);
+        if (completionDocs == null || completionDocs.isEmpty()) {
+    throw new IllegalArgumentException("Completion document required");
+        }
+    adminService.completeRequestByAdmin(id, admin, completionDocs, completionMessage);
         return ResponseEntity.ok(ApiResponse.success(null, "Completion uploaded"));
     }
 

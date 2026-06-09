@@ -2,6 +2,7 @@ package com.trustanddonate.backend.mvp_v1.mapper;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.AdminDonationResponse;
 import com.trustanddonate.backend.mvp_v1.model.Donation;
+import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 
 public class DonationMapper {
 
@@ -9,38 +10,50 @@ public class DonationMapper {
 
         AdminDonationResponse dto = new AdminDonationResponse();
 
-        // 🔴 Donation data
         dto.setId(d.getId());
         dto.setAmount(d.getAmount());
         dto.setTransactionId(d.getTransactionId());
+        dto.setDonatedAt(
+    d.getDonatedAt() != null
+        ? d.getDonatedAt().toString()
+        : null
+);
 
         if (d.getPaymentScreenshotPath() != null) {
-            dto.setProofUrl(baseUrl + "/files/" + d.getPaymentScreenshotPath());
+            dto.setProofUrl(baseUrl + "/files/secure/" + d.getPaymentScreenshotPath());
         }
 
-        // 🟢 Request + Student data
-        if (d.getRequest() != null) {
-
-            dto.setRequestId(d.getRequest().getId());
-
-            if (d.getRequest().getStudent() != null) {
-                dto.setStudentName(d.getRequest().getStudent().getName());
-            }
-
-            dto.setCollegeName(d.getRequest().getCollegeName());
-            dto.setTotalFees(d.getRequest().getTotalFees());
-            dto.setFundedAmount(d.getRequest().getFundedAmount());
-        }
-
-        // 🟡 Donor info
+        
         if (d.getDonor() != null) {
-            dto.setDonorName(d.getDonor().getName());
-            dto.setDonorEmail(d.getDonor().getEmail());
-        } else {
-            dto.setDonorName(d.getAnonymousDonorName());
-            dto.setDonorEmail(d.getAnonymousDonorEmail());
-        }
+    dto.setDonorName(d.getDonor().getName());
+    dto.setDonorEmail(d.getDonor().getEmail());
+} else {
+    dto.setDonorName(d.getAnonymousDonorName());
+    dto.setDonorEmail(d.getAnonymousDonorEmail());
+}
 
-        return dto;
+
+
+StudentRequest req = d.getRequest();
+
+if (req != null) {
+
+    dto.setPaymentType(req.getPaymentType());
+
+    if ("UPI".equals(req.getPaymentType())) {
+        dto.setUpiId(req.getUpiId());
+
+    } else if ("BANK".equals(req.getPaymentType())) {
+        dto.setAccountName(req.getAccountName());
+        dto.setAccountNumber(req.getAccountNumber());
+        dto.setBankName(req.getBankName());
+        dto.setIfsc(req.getIfsc());
+
+    } else if ("LINK".equals(req.getPaymentType())) {
+        dto.setPaymentLink(req.getPaymentLink());
+    }
+}
+
+return dto;
     }
 }

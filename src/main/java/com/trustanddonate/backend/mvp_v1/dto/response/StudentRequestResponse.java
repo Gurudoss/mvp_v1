@@ -14,6 +14,15 @@ public class StudentRequestResponse {
     private BigDecimal fundedAmount;
 
     private String purpose;
+    private String paymentType;
+private String upiId;
+
+private String accountName;
+private String accountNumber;
+private String bankName;
+private String ifsc;
+
+private String paymentLink;
     private String status;
 
     // ✅ FIX: String — frontend: new Date(request.deadline).toLocaleDateString()
@@ -22,6 +31,8 @@ public class StudentRequestResponse {
     private String urgency;
 
     private List<RequestDocumentResponse> documents;
+     private String paymentConfirmationMessage;
+private String paymentConfirmationFile;
     private List<RequestDocumentResponse> completionDocs;
     private String completionMessage;
     private String completedBy;
@@ -30,11 +41,8 @@ public class StudentRequestResponse {
     // Extended fields
     private String collegeName;
     private String course;
-    private String familyBackground;
-    private String consequence;
-    private String collegePaymentDetails;
     private String parentName;
-    private String parentPhone;
+    private String parentPhoneNumber;
     private String studentIdNumber;
 
     // ===== GETTERS & SETTERS =====
@@ -57,6 +65,28 @@ public class StudentRequestResponse {
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
 
+    public String getPaymentType() { return paymentType; }
+    public void setPaymentType(String paymentType) { this.paymentType = paymentType; }
+
+    public String getUpiId() { return upiId; }
+    public void setUpiId(String upiId) { this.upiId = upiId; }
+
+    public String getAccountName() { return accountName; }
+    public void setAccountName(String accountName) { this.accountName = accountName; }
+
+    public String getAccountNumber() { return accountNumber; }
+    public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
+
+    public String getBankName() { return bankName; }
+    public void setBankName(String bankName) { this.bankName = bankName; }
+
+    public String getIfsc() { return ifsc; }
+    public void setIfsc(String ifsc) { this.ifsc = ifsc; }
+
+    public String getPaymentLink() { return paymentLink; }
+    public void setPaymentLink(String paymentLink) { this.paymentLink = paymentLink; }
+
+
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
@@ -71,6 +101,12 @@ public class StudentRequestResponse {
 
     public List<RequestDocumentResponse> getDocuments() { return documents; }
     public void setDocuments(List<RequestDocumentResponse> documents) { this.documents = documents; }
+
+    public String getPaymentConfirmationMessage() { return paymentConfirmationMessage; }
+    public void setPaymentConfirmationMessage(String paymentConfirmationMessage) { this.paymentConfirmationMessage = paymentConfirmationMessage; }
+
+    public String getPaymentConfirmationFile() { return paymentConfirmationFile; }
+    public void setPaymentConfirmationFile(String paymentConfirmationFile) { this.paymentConfirmationFile = paymentConfirmationFile; }
 
     public List<RequestDocumentResponse> getCompletionDocs() { return completionDocs; }
     public void setCompletionDocs(List<RequestDocumentResponse> completionDocs) { this.completionDocs = completionDocs; }
@@ -90,20 +126,11 @@ public class StudentRequestResponse {
     public String getCourse() { return course; }
     public void setCourse(String course) { this.course = course; }
 
-    public String getFamilyBackground() { return familyBackground; }
-    public void setFamilyBackground(String familyBackground) { this.familyBackground = familyBackground; }
-
-    public String getConsequence() { return consequence; }
-    public void setConsequence(String consequence) { this.consequence = consequence; }
-
-    public String getCollegePaymentDetails() { return collegePaymentDetails; }
-    public void setCollegePaymentDetails(String collegePaymentDetails) { this.collegePaymentDetails = collegePaymentDetails; }
-
     public String getParentName() { return parentName; }
     public void setParentName(String parentName) { this.parentName = parentName; }
 
-    public String getParentPhone() { return parentPhone; }
-    public void setParentPhone(String parentPhone) { this.parentPhone = parentPhone; }
+    public String getParentPhoneNumber() { return parentPhoneNumber; }
+    public void setParentPhoneNumber(String parentPhoneNumber) { this.parentPhoneNumber = parentPhoneNumber; }
 
     public String getStudentIdNumber() { return studentIdNumber; }
     public void setStudentIdNumber(String studentIdNumber) { this.studentIdNumber = studentIdNumber; }

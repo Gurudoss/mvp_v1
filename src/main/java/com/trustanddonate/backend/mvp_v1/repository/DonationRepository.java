@@ -20,7 +20,7 @@
 
         // 🔹 Transactions Monitoring (Admin)
         List<Donation> findByVerifiedFalse(); // Pending verification
-        Page<Donation> findByVerifiedFalse(Pageable pageable); // Pending verification (Paginated)
+        Page<Donation> findByVerifiedFalseAndPaymentRejectedFalse(Pageable pageable); // Pending verification (Paginated)
         List<Donation> findByRequest(StudentRequest request);
         List<Donation> findByDonor(User donor);
 
@@ -36,6 +36,7 @@
         JOIN FETCH d.request r
         JOIN FETCH r.student
         WHERE d.verified = false
+        AND d.paymentRejected = false
     """)
     Page<Donation> findUnverifiedWithRequest(Pageable pageable);
 
@@ -43,4 +44,14 @@
 BigDecimal getTotalDonated(@Param("donorId") Long donorId);
 @Query("SELECT COUNT(DISTINCT d.request.id) FROM Donation d WHERE d.donor.id = :donorId AND d.verified = true")
 Long getStudentsHelped(@Param("donorId") Long donorId);
-    }
+
+boolean existsByTransactionId(String transactionId);
+
+boolean existsByRequestAndDonorAndVerifiedFalse(
+    StudentRequest request,
+    User donor
+);
+
+
+
+}

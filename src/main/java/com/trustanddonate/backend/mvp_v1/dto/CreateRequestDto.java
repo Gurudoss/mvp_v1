@@ -2,11 +2,17 @@ package com.trustanddonate.backend.mvp_v1.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import jakarta.validation.constraints.*;
 
 public class CreateRequestDto {
-
+    @NotNull
+    @Positive
     private BigDecimal amountRequested;
+    @NotBlank
+    @Size(max = 255)
     private String purpose;
+
+    
     private LocalDate deadline;
 
     // ===== GETTERS & SETTERS =====

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.HashSet;
 import java.util.Set;
+import jakarta.persistence.Transient;
 @Entity
 @Table(
     name = "student_requests",
@@ -26,12 +27,11 @@ public class StudentRequest {
 
     @ManyToOne
     @JoinColumn(name = "student_id", nullable = false)
+    @JsonIgnore
     private User student;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amountRequested;
-
-    private Integer age;
 
     private String collegeName;
     private String course;
@@ -39,38 +39,14 @@ public class StudentRequest {
 
     @Column(name = "student_id_number")
     private String studentIdNumber;
-    private String phoneNumber;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal fundedAmount = BigDecimal.ZERO;
 
-    @Column(precision = 12, scale = 2)
-    private BigDecimal totalFees;
-
-    private String feeStructurePath;
-
-    private String collegePaymentType;
-
-    @Column(columnDefinition = "TEXT")
-    private String collegePaymentDetails;
-
-    private String collegeWebsite;
-    private String collegeContactNumber;
-    private String collegeBankName;
-    private String collegeAccountNumber;
-    private String collegeIfsc;
-    private String collegeUpiId;
-    private String collegePaymentLink;
-    private String collegeNoticePath;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String purpose;
 
-    @Column(columnDefinition = "TEXT")
-    private String familyBackground;
-
-    @Column(columnDefinition = "TEXT")
-    private String consequence;
 
     private boolean declarationConfirmed;
 
@@ -82,6 +58,16 @@ public class StudentRequest {
     private RequestStatus status = RequestStatus.CREATED;
 
     private LocalDate deadline;
+    private String paymentType;
+
+private String upiId;
+
+private String accountName;
+private String accountNumber;
+private String bankName;
+private String ifsc;
+
+private String paymentLink;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -110,6 +96,12 @@ public class StudentRequest {
     private boolean feeDemandLetterVerified;
     private boolean identityChecked;
     private boolean guardianContacted;
+    @Transient
+    private boolean hasDonated;
+@Transient
+private boolean paymentPending;
+@Transient
+private boolean paymentConfirmed;
 
     //  FIX: Boolean wrapper for all three — setters accept Boolean,
     // primitive boolean cannot hold null which causes NullPointerException
@@ -128,6 +120,10 @@ public class StudentRequest {
 
     @Enumerated(EnumType.STRING)
     private UrgencyLevel urgency;
+    @Column(columnDefinition = "TEXT")
+private String paymentConfirmationMessage;
+
+private String paymentConfirmationFile;
 
     private boolean duplicatePhoneFlag;
     private boolean duplicateDocumentFlag;
@@ -217,11 +213,15 @@ public class StudentRequest {
     public List<RequestTracking> getTracking() { return tracking; }
     public void setTracking(List<RequestTracking> tracking) { this.tracking = tracking; }
 
+    public String getPaymentConfirmationMessage() { return paymentConfirmationMessage; }
+    public void setPaymentConfirmationMessage(String paymentConfirmationMessage) { this.paymentConfirmationMessage = paymentConfirmationMessage; }
+
+    public String getPaymentConfirmationFile() { return paymentConfirmationFile; }
+    public void setPaymentConfirmationFile(String paymentConfirmationFile) { this.paymentConfirmationFile = paymentConfirmationFile; }
+
     public Set<Donation> getDonations() { return donations; }
     public void setDonations(Set<Donation> donations) { this.donations = donations; }
 
-    public String getFeeReceiptPath() { return feeReceiptPath; }
-    public void setFeeReceiptPath(String feeReceiptPath) { this.feeReceiptPath = feeReceiptPath; }
 
     public String getReceiptUploadedBy() { return receiptUploadedBy; }
     public void setReceiptUploadedBy(String receiptUploadedBy) { this.receiptUploadedBy = receiptUploadedBy; }
@@ -275,57 +275,6 @@ public class StudentRequest {
         this.contactConsent = contactConsent != null ? contactConsent : false;
     }
 
-    public String getGuardianName() { return guardianName; }
-    public void setGuardianName(String guardianName) { this.guardianName = guardianName; }
-
-    public String getGuardianPhoneNumber() { return guardianPhoneNumber; }
-    public void setGuardianPhoneNumber(String guardianPhoneNumber) { this.guardianPhoneNumber = guardianPhoneNumber; }
-
-    public Integer getAge() { return age; }
-    public void setAge(Integer age) { this.age = age; }
-
-    public String getPhoneNumber() { return phoneNumber; }
-    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
-
-    public BigDecimal getTotalFees() { return totalFees; }
-    public void setTotalFees(BigDecimal totalFees) { this.totalFees = totalFees; }
-
-    public String getCollegePaymentType() { return collegePaymentType; }
-    public void setCollegePaymentType(String collegePaymentType) { this.collegePaymentType = collegePaymentType; }
-
-    public String getCollegePaymentDetails() { return collegePaymentDetails; }
-    public void setCollegePaymentDetails(String collegePaymentDetails) { this.collegePaymentDetails = collegePaymentDetails; }
-
-    public String getCollegeWebsite() { return collegeWebsite; }
-    public void setCollegeWebsite(String collegeWebsite) { this.collegeWebsite = collegeWebsite; }
-
-    public String getCollegeContactNumber() { return collegeContactNumber; }
-    public void setCollegeContactNumber(String collegeContactNumber) { this.collegeContactNumber = collegeContactNumber; }
-
-    public String getCollegeBankName() { return collegeBankName; }
-    public void setCollegeBankName(String collegeBankName) { this.collegeBankName = collegeBankName; }
-
-    public String getCollegeAccountNumber() { return collegeAccountNumber; }
-    public void setCollegeAccountNumber(String collegeAccountNumber) { this.collegeAccountNumber = collegeAccountNumber; }
-
-    public String getCollegeIfsc() { return collegeIfsc; }
-    public void setCollegeIfsc(String collegeIfsc) { this.collegeIfsc = collegeIfsc; }
-
-    public String getCollegeUpiId() { return collegeUpiId; }
-    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }
-
-    public String getCollegePaymentLink() { return collegePaymentLink; }
-    public void setCollegePaymentLink(String collegePaymentLink) { this.collegePaymentLink = collegePaymentLink; }
-
-    public String getCollegeNoticePath() { return collegeNoticePath; }
-    public void setCollegeNoticePath(String collegeNoticePath) { this.collegeNoticePath = collegeNoticePath; }
-
-    public String getFamilyBackground() { return familyBackground; }
-    public void setFamilyBackground(String familyBackground) { this.familyBackground = familyBackground; }
-
-    public String getConsequence() { return consequence; }
-    public void setConsequence(String consequence) { this.consequence = consequence; }
-
     public String getCollegeName() { return collegeName; }
     public void setCollegeName(String collegeName) { this.collegeName = collegeName; }
 
@@ -341,8 +290,19 @@ public class StudentRequest {
     public boolean isDeclarationConfirmed() { return declarationConfirmed; }
     public void setDeclarationConfirmed(boolean declarationConfirmed) { this.declarationConfirmed = declarationConfirmed; }
 
-    public String getFeeStructurePath() { return feeStructurePath; }
-    public void setFeeStructurePath(String feeStructurePath) { this.feeStructurePath = feeStructurePath; }
+    public String getGuardianName() { return guardianName; }
+public void setGuardianName(String guardianName) { this.guardianName = guardianName; }
+
+public String getGuardianPhoneNumber() { return guardianPhoneNumber; }
+public void setGuardianPhoneNumber(String guardianPhoneNumber) { this.guardianPhoneNumber = guardianPhoneNumber; }
+
+public String getFeeReceiptPath() {
+    return feeReceiptPath;
+}
+
+public void setFeeReceiptPath(String feeReceiptPath) {
+    this.feeReceiptPath = feeReceiptPath;
+}
 
     public boolean isDuplicatePhoneFlag() { return duplicatePhoneFlag; }
     public void setDuplicatePhoneFlag(boolean duplicatePhoneFlag) { this.duplicatePhoneFlag = duplicatePhoneFlag; }
@@ -355,6 +315,36 @@ public class StudentRequest {
 
     public String getVerificationNotes() { return verificationNotes; }
     public void setVerificationNotes(String verificationNotes) { this.verificationNotes = verificationNotes; }
+
+    public String getPaymentType() { return paymentType; }
+    public void setPaymentType(String paymentType) { this.paymentType = paymentType; }
+
+    public String getUpiId() { return upiId; }
+    public void setUpiId(String upiId) { this.upiId = upiId; }  
+
+    public String getAccountName() { return accountName; }
+    public void setAccountName(String accountName) { this.accountName = accountName; }
+
+    public String getAccountNumber() { return accountNumber; }
+    public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
+
+    public String getBankName() { return bankName; }
+    public void setBankName(String bankName) { this.bankName = bankName; }
+
+    public String getIfsc() { return ifsc; }
+    public void setIfsc(String ifsc) { this.ifsc = ifsc; }
+
+    public String getPaymentLink() { return paymentLink; }
+    public void setPaymentLink(String paymentLink) { this.paymentLink = paymentLink; }
+
+    public boolean isHasDonated() { return hasDonated; }    
+    public void setHasDonated(boolean hasDonated) { this.hasDonated = hasDonated; }
+
+    public boolean isPaymentPending() { return paymentPending; }
+    public void setPaymentPending(boolean paymentPending) { this.paymentPending = paymentPending; }
+
+    public boolean isPaymentConfirmed() { return paymentConfirmed; }
+    public void setPaymentConfirmed(boolean paymentConfirmed) { this.paymentConfirmed = paymentConfirmed; }
 
    
 }

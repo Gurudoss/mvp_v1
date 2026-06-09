@@ -43,8 +43,12 @@ public class PublicService {
     public PublicRequestResponse getPublicRequest(Long id) {
         StudentRequest request = requestRepo.findById(id)
                 .filter(r ->
-                        r.getStatus() != RequestStatus.CREATED &&
-                        r.getStatus() != RequestStatus.REJECTED)
+                        r.getStatus() == RequestStatus.VERIFIED ||
+                        r.getStatus() == RequestStatus.FUNDED ||
+                        r.getStatus() == RequestStatus.PAYMENT_CONFIRMED ||
+                        r.getStatus() == RequestStatus.COMPLETED ||
+                        r.getStatus() == RequestStatus.EXPIRED
+                )
                 .orElseThrow(() -> new RuntimeException("Request not found or not available"));
 
         String dynamicBaseUrl = ServletUriComponentsBuilder

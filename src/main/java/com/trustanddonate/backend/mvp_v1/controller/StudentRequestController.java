@@ -1,13 +1,12 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.ApiResponse;
+import com.trustanddonate.backend.mvp_v1.dto.*;
 import com.trustanddonate.backend.mvp_v1.mapper.StudentRequestMapper;
 import com.trustanddonate.backend.mvp_v1.model.RequestDocument;
 import com.trustanddonate.backend.mvp_v1.model.RequestDocumentType;
 import com.trustanddonate.backend.mvp_v1.model.StudentRequest;
 import com.trustanddonate.backend.mvp_v1.model.User;
-import com.trustanddonate.backend.mvp_v1.repository.RequestDocumentRepository;
-import com.trustanddonate.backend.mvp_v1.repository.StudentRequestRepository;
 import com.trustanddonate.backend.mvp_v1.service.*;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -25,111 +24,59 @@ import java.util.List;
 public class StudentRequestController {
 
     private final StudentRequestService service;
-    private final RequestDocumentRepository documentRepo;
-    private final FileStorageService fileStorageService;
     private final RequestTrackingService trackingService;
     private final CurrentUserService currentUserService;
-    private final StudentRequestRepository requestRepo;
 
     public StudentRequestController(
             StudentRequestService service,
-            RequestDocumentRepository documentRepo,
-            FileStorageService fileStorageService,
             RequestTrackingService trackingService,
-            CurrentUserService currentUserService,
-            StudentRequestRepository requestRepo
+            CurrentUserService currentUserService
     ) {
         this.service = service;
-        this.documentRepo = documentRepo;
-        this.fileStorageService = fileStorageService;
         this.trackingService = trackingService;
         this.currentUserService = currentUserService;
-        this.requestRepo = requestRepo;
     }
 
-    // ✅ CREATE REQUEST
-    @PostMapping(value = "/request", consumes = "multipart/form-data")
-    public ResponseEntity<?> createRequest(
-            @RequestParam(value = "age", required = false) Integer age,
+    //CREATE REQUEST
+    @PostMapping("/request")
+public ResponseEntity<?> createRequest(@RequestBody CreateRequestDto dto) {
 
-            @RequestParam("collegeName") String collegeName,
-            @RequestParam("course") String course,
-            @RequestParam("year") String year,
-            @RequestParam("studentIdNumber") String studentIdNumber,
+    User student = currentUserService.getCurrentUser();
 
-            @RequestParam(value = "parentName", required = false) String parentName,
-            @RequestParam(value = "parentPhoneNumber", required = false) String parentPhoneNumber,
+    return ResponseEntity.ok(
+            ApiResponse.success(
+                    service.create(student,dto),
+                    "Request created"
+            )
+    );
+}
 
-            @RequestParam(value = "totalFees", required = false) BigDecimal totalFees,
-            @RequestParam("amountRequested") BigDecimal amountRequested,
-            @RequestParam("deadline") String deadline,
+     @PostMapping("/request/{id}/details")
+public ResponseEntity<?> completeDetails(
+        @PathVariable Long id,
+        @RequestBody CompleteDetailsDto dto
+) {
+    User student = currentUserService.getCurrentUser();
 
-            @RequestParam(value = "familyBackground", required = false) String familyBackground,
-            @RequestParam("purpose") String purpose,
-            @RequestParam(value = "consequence", required = false) String consequence,
+    service.completeDetails(id, student, dto);
 
-            @RequestParam(value = "collegeWebsite", required = false) String collegeWebsite,
-            @RequestParam(value = "collegeContactNumber", required = false) String collegeContactNumber,
-            @RequestParam(value = "collegePaymentType", required = false) String collegePaymentType,
-            @RequestParam(value = "collegePaymentDetails", required = false) String collegePaymentDetails,
-            @RequestParam(value = "contactConsent", defaultValue = "false") boolean contactConsent,
+    return ResponseEntity.ok(ApiResponse.success(null, "Details added"));
+}
 
-            // ✅ FIX: "collegeIdDoc" matches frontend FormData key exactly (was "collegeIdCard")
-            @RequestParam(value = "feeStructureDoc", required = false) MultipartFile feeStructureDoc,
-            @RequestParam(value = "collegeIdDoc", required = false) MultipartFile collegeIdDoc,
-            @RequestParam(value = "admissionLetterDoc", required = false) MultipartFile admissionLetterDoc,
-            @RequestParam(value = "previousFeeReceiptDoc", required = false) MultipartFile previousFeeReceiptDoc
-    ) throws Exception {
+        // ✅ STEP 3: DOCUMENT UPLOAD
+   @PostMapping(value = "/request/{id}/documents", consumes = "multipart/form-data")
+public ResponseEntity<?> uploadDocuments(
+        @PathVariable Long id,
+        @RequestParam(required = false) MultipartFile collegeIdDoc,
+        @RequestParam(required = false) MultipartFile admissionLetterDoc,
+        @RequestParam(required = false) MultipartFile feeReceiptDoc
+) throws Exception {
+    User student = currentUserService.getCurrentUser();
 
-        User student = currentUserService.getCurrentUser();
+    service.uploadDocuments(id, student, collegeIdDoc, admissionLetterDoc, feeReceiptDoc);
 
-        StudentRequest reqData = new StudentRequest();
-        reqData.setAge(age);
-        reqData.setCollegeName(collegeName);
-        reqData.setCourse(course);
-        reqData.setYear(year);
-        reqData.setStudentIdNumber(studentIdNumber);
-
-        // Frontend sends "parentName" / "parentPhoneNumber" → maps to guardian fields
-        reqData.setGuardianName(parentName);
-        reqData.setGuardianPhoneNumber(parentPhoneNumber);
-
-        reqData.setTotalFees(totalFees);
-        reqData.setAmountRequested(amountRequested);
-
-        try {
-            reqData.setDeadline(LocalDate.parse(deadline));
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid deadline format. Expected YYYY-MM-DD.");
-        }
-
-        reqData.setFamilyBackground(familyBackground);
-        reqData.setPurpose(purpose);
-        reqData.setConsequence(consequence);
-
-        reqData.setCollegeWebsite(collegeWebsite);
-        reqData.setCollegeContactNumber(collegeContactNumber);
-        reqData.setCollegePaymentType(collegePaymentType);
-        reqData.setCollegePaymentDetails(collegePaymentDetails);
-        reqData.setContactConsent(contactConsent);
-        reqData.setDeclarationConfirmed(true);
-
-        StudentRequest savedRequest = service.create(student, reqData);
-
-        // Save documents
-        String feeStructurePath = saveDocument(savedRequest, feeStructureDoc, "College Notice / Fee Structure");
-        saveDocument(savedRequest, collegeIdDoc, "College ID Card");
-        saveDocument(savedRequest, admissionLetterDoc, "Admission Letter");
-        saveDocument(savedRequest, previousFeeReceiptDoc, "Previous Fee Receipt");
-
-        if (feeStructurePath != null) {
-            savedRequest.setFeeStructurePath(feeStructurePath);
-            savedRequest.setCollegeNoticePath(feeStructurePath);
-            requestRepo.save(savedRequest);
-        }
-
-        return ResponseEntity.ok(ApiResponse.success(StudentRequestMapper.toStudent(savedRequest), "Request created"));
-    }
+    return ResponseEntity.ok(ApiResponse.success(null, "Documents uploaded"));
+}
 
     @GetMapping("/request")
 public ResponseEntity<?> myRequests() {
@@ -178,18 +125,5 @@ public ResponseEntity<?> myRequests() {
     }
 
     // ── HELPER ──────────────────────────────────────────────────────────────
-    private String saveDocument(StudentRequest request, MultipartFile file, String description) throws Exception {
-        if (file != null && !file.isEmpty()) {
-            String savedName = fileStorageService.saveFile(file);
-            RequestDocument doc = new RequestDocument();
-            doc.setRequest(request);
-            doc.setDocType(RequestDocumentType.APPLICATION_DOC);
-            doc.setFileName(description + " - " + file.getOriginalFilename());
-            doc.setFileType(file.getContentType());
-            doc.setFilePath(savedName);
-            documentRepo.save(doc);
-            return savedName;
-        }
-        return null;
-    }
+    
 }

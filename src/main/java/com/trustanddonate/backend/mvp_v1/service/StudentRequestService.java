@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.service;
 
 import com.trustanddonate.backend.mvp_v1.dto.CreateRequestDto;
+import com.trustanddonate.backend.mvp_v1.dto.CompleteDetailsDto;
 import com.trustanddonate.backend.mvp_v1.exception.NotFoundException;
 import com.trustanddonate.backend.mvp_v1.model.*;
 import com.trustanddonate.backend.mvp_v1.repository.*;
@@ -43,24 +44,53 @@ public class StudentRequestService {
     }
 
     // ✅ CREATE REQUEST
-    public StudentRequest create(User student, StudentRequest reqData) {
-        profileRepo.findByUserId(student.getId())
-                .orElseThrow(() -> new IllegalStateException("Please complete your student profile first."));
+    public StudentRequest create(User student, CreateRequestDto dto) {
 
-        if (reqData.getDeadline().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Deadline cannot be in the past.");
+    // ✅ Check profile exists
+    profileRepo.findByUserId(student.getId())
+            .orElseThrow(() -> new IllegalStateException("Please complete your student profile first."));
+
+
+    // ✅ Build entity
+    StudentRequest req = new StudentRequest();
+    req.setStudent(student);
+    if (dto.getAmountRequested() != null)
+    req.setAmountRequested(dto.getAmountRequested());
+
+if (dto.getPurpose() != null)
+    req.setPurpose(dto.getPurpose());
+
+if (dto.getDeadline() != null) {
+    if (dto.getDeadline().isBefore(LocalDate.now())) {
+        throw new IllegalArgumentException("Deadline cannot be in the past.");
+    }
+    req.setDeadline(dto.getDeadline());
+    req.setUrgency(UrgencyCalculator.calculate(dto.getDeadline()));
+}
+
+    req.setStatus(RequestStatus.CREATED);
+    req.setFundedAmount(java.math.BigDecimal.ZERO);
+    
+
+    // ✅ Save correct object
+    StudentRequest saved = repo.save(req);
+
+    trackingService.track(saved, RequestStatus.CREATED, "STUDENT", "Request submitted by student");
+
+    return saved;
+}private String saveDocument(StudentRequest request, MultipartFile file, String description) throws Exception {
+        if (file != null && !file.isEmpty()) {
+            String savedName = fileStorageService.saveFile(file);
+            RequestDocument doc = new RequestDocument();
+            doc.setRequest(request);
+            doc.setDocType(RequestDocumentType.APPLICATION_DOC);
+            doc.setFileName(description + " - " + file.getOriginalFilename());
+            doc.setFileType(file.getContentType());
+            doc.setFilePath(savedName);
+            docRepo.save(doc);
+            return savedName;
         }
-
-        reqData.setStudent(student);
-        reqData.setStatus(RequestStatus.CREATED);
-        reqData.setFundedAmount(java.math.BigDecimal.ZERO);
-        reqData.setUrgency(UrgencyCalculator.calculate(reqData.getDeadline()));
-
-        StudentRequest saved = repo.save(reqData);
-
-        trackingService.track(saved, RequestStatus.CREATED, "STUDENT", "Request submitted by student");
-
-        return saved;
+        return null;
     }
 
     // ✅ MY REQUESTS LIST — JOIN FETCH student so mapper can read studentName/studentEmail
@@ -90,6 +120,86 @@ public class StudentRequestService {
 
         return repo.save(req);
     }
+
+    public void completeDetails(Long id, User student, CompleteDetailsDto dto) {
+
+    StudentRequest req = repo.findByIdAndStudent(id, student)
+            .orElseThrow(() -> new NotFoundException("Request not found or access denied"));
+
+    if (req.getStatus() != RequestStatus.CREATED) {
+        throw new IllegalStateException("Details can only be added to CREATED requests.");
+    }
+
+    // set details
+    req.setCollegeName(dto.getCollegeName());
+    req.setCourse(dto.getCourse());
+    req.setYear(dto.getYear());
+    req.setStudentIdNumber(dto.getStudentIdNumber());
+    req.setGuardianName(dto.getParentName());
+    req.setGuardianPhoneNumber(dto.getParentPhoneNumber());
+    // 🔥 PAYMENT VALIDATION + SAVE
+
+if ("UPI".equals(dto.getPaymentType())) {
+    if (dto.getUpiId() == null || dto.getUpiId().isBlank()) {
+        throw new RuntimeException("UPI ID required");
+    }
+    req.setUpiId(dto.getUpiId());
+}
+
+else if ("BANK".equals(dto.getPaymentType())) {
+    if (dto.getAccountName() == null ||
+        dto.getAccountNumber() == null ||
+        dto.getIfsc() == null ||
+        dto.getBankName() == null) {
+        throw new RuntimeException("Complete bank details required");
+    }
+
+    req.setAccountName(dto.getAccountName());
+    req.setAccountNumber(dto.getAccountNumber());
+    req.setIfsc(dto.getIfsc());
+    req.setBankName(dto.getBankName());
+}
+
+else if ("LINK".equals(dto.getPaymentType())) {
+    if (dto.getPaymentLink() == null || dto.getPaymentLink().isBlank()) {
+        throw new RuntimeException("Payment link required");
+    }
+
+    req.setPaymentLink(dto.getPaymentLink());
+}
+
+else {
+    throw new RuntimeException("Invalid payment type");
+}
+
+// 🔥 SAVE TYPE
+req.setPaymentType(dto.getPaymentType());
+
+    // 🔥 THIS IS WHERE YOU SET IT
+    req.setStatus(RequestStatus.READY_FOR_REVIEW);
+
+    repo.save(req);
+
+    trackingService.track(req, RequestStatus.READY_FOR_REVIEW, "STUDENT", "Details completed by student");
+}
+
+    public void uploadDocuments(
+        Long id,
+        User student,
+        MultipartFile collegeIdDoc,
+        MultipartFile admissionLetterDoc,
+        MultipartFile feeReceiptDoc
+) throws Exception {
+
+    StudentRequest req = repo.findById(id)
+            .orElseThrow(() -> new RuntimeException("Request not found"));
+
+    saveDocument(req, collegeIdDoc, "College ID");
+    saveDocument(req, admissionLetterDoc, "Admission Letter");
+    saveDocument(req, feeReceiptDoc, "Fee Receipt");
+
+    repo.save(req);
+}
 
     // ✅ UPLOAD COMPLETION RECEIPT — called after PAYMENT_CONFIRMED
     @Transactional

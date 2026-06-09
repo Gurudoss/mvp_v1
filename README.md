@@ -17,9 +17,10 @@ This project is a **backend-only** application that provides a REST API. It does
 *   **Admin:** Verifies requests, manages users, verifies donations, and oversees fund disbursement.
 
 ### 2. Request Status Lifecycle
-The platform provides end-to-end tracking of each funding request. The status transitions ensure transparency for students, donors, and administrators at every step.
+The platform provides end-to-end tracking of each funding request. The status transitions ensure transparency for students, donors, and administrators at every step. A request must be fully documented before it can be reviewed.
 
 *   `CREATED`: A student submits a new funding request. It is not yet public and is pending admin review.
+*   `READY_FOR_REVIEW`: The student has completed their profile, provided specific request details (college, course, etc.), and uploaded necessary documents.
 *   `VERIFIED`: An admin has reviewed and approved the request, including all supporting documents. The request is now public and can receive donations.
 *   `REJECTED`: An admin has rejected the request. The reason for rejection is recorded.
 *   `FUNDED`: The total verified donations have met the amount requested. The request is no longer open for new donations.
@@ -65,19 +66,20 @@ This model provides administrators with the tools for management and oversight.
 The platform is designed around three core user journeys, each optimized for speed, clarity, and trust.
 
 #### 1. The Student Journey: Creating a Request (Goal: < 3 minutes)
-The student form is designed to be comprehensive, collecting all essential information for a high-trust campaign. This includes personal, family, education, fee, and college payment details, along with a personal story and supporting documents.
+The student journey is designed to be comprehensive, ensuring high-trust campaigns.
 
 **Process:**
-1.  Student fills the single-page form.
-2.  On submission, the request is saved with status `CREATED`.
-3.  The student can edit or delete the request only while the status is `CREATED`.
-4.  Automated fraud checks (`duplicate_phone_flag`, etc.) are run in the background.
+1.  **Profile Setup:** Student creates or updates their basic identity profile.
+2.  **Initial Request:** Student creates a funding request (Status: `CREATED`).
+3.  **Completion:** Student adds specific college/course details and uploads required documents (Status: `READY_FOR_REVIEW`).
+4.  **Management:** The student can edit or delete the request only while the status is `CREATED`.
+5.  **Validation:** Automated fraud checks (`duplicate_phone_flag`, etc.) are triggered during the review process.
 
 #### 2. The Admin Journey: Verification Panel (Goal: < 1 minute decision)
 The admin panel is optimized for quick and accurate decision-making.
 
 **Review Process:**
-*   Admins see a list of all requests with key details (Student Name, College, Amount, Status).
+*   Admins see a list of requests filtering for those `READY_FOR_REVIEW`.
 *   Clicking a request opens a detailed view showing all submitted data, document previews, and the student's contact information.
 
 **Verification Checklist:**
@@ -105,11 +107,12 @@ The public request page is designed to build immediate trust and encourage donat
 
 #### 4. System Logic & Status Flow
 The core flow is simple and transparent:
-1.  **Student submits** → Status becomes `CREATED`.
-2.  **Admin verifies** → Status becomes `VERIFIED`.
-3.  **Donor views** the `VERIFIED` request and donates.
-4.  **Admin verifies donation** → The `fundedAmount` is updated.
-5.  **If `fundedAmount` >= `amountNeeded`** → Status becomes `FUNDED`.
+1.  **Student creates request** → Status becomes `CREATED`.
+2.  **Student completes details/docs** → Status becomes `READY_FOR_REVIEW`.
+3.  **Admin verifies** → Status becomes `VERIFIED`.
+4.  **Donor views** the `VERIFIED` request and donates.
+5.  **Admin verifies donation** → The `fundedAmount` is updated.
+6.  **If `fundedAmount` >= `amountNeeded`** → Status becomes `FUNDED`.
 6.  The full lifecycle is detailed in the "Request Status Lifecycle" section above.
 
 ### 5. Trust Rules & MVP Principles
@@ -181,9 +184,12 @@ When a user requests a file (e.g., `GET /files/xyz-123.pdf`):
 ## Configuration
 The application can be configured through `src/main/resources/application.properties` and environment variables.
 
-**`application.properties`:**
-*   `spring.datasource.*`: Configure your MySQL database connection details (URL, username, password).
-*   `app.base-url`: The base URL of the server, used for generating file links (e.g., `http://localhost:8080`).
+The application uses environment variables for sensitive information.
+
+*   `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: Connection details for the MySQL database.
+*   `JWT_SECRET`: Secret key used for signing JSON Web Tokens.
+*   `APP_BASE_URL`: The base URL of the server (e.g., `http://localhost:8080`).
+*   `FILE_UPLOAD_DIR`: The local directory for storing uploaded files. Defaults to `${user.home}/trust-and-donate-uploads`.
 *   `file.upload.dir`: The local directory for storing uploaded files. Defaults to `${user.home}/trust-and-donate-uploads`.
 *   `cors.allowed-origins`: Comma-separated list of frontend URLs allowed to access the API (e.g., `http://localhost:5173,https://your-frontend.com`).
 
@@ -206,9 +212,11 @@ The application can be configured through `src/main/resources/application.proper
 *   `POST /payment/create-order`: Creates a Razorpay order for an online donation (TODO).
 *   `POST /payment/verify`: Verifies the Razorpay payment signature and records the donation (TODO).
 
-#### Student (Role: `STUDENT`)
+#### Student Profile (Role: `STUDENT`)
 *   `POST /student/profile`: Create/Update basic identity profile.
 *   `GET /student/profile/me`: Get the current student's profile.
+
+#### Student Requests (Role: `STUDENT`)
 *   `POST /student/request`: Create a new, detailed funding request.
 *   `GET /student/request`: Get all requests for the logged-in student.
 *   `GET /student/request/{id}`: Get a single request by ID.

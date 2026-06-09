@@ -66,6 +66,83 @@ public class AuthController {
         ));
     }
 
+    @PostMapping("/forgot-password")
+public ResponseEntity<?> forgotPassword(
+        @RequestParam String email
+) {
+
+    try {
+
+        authService.forgotPassword(
+            email
+        );
+
+        return ResponseEntity.ok(
+            Map.of(
+                "message",
+                "OTP sent"
+            )
+        );
+
+    } catch (RuntimeException e) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(
+                    Map.of(
+                        "message",
+                        e.getMessage()
+                    )
+                );
+    }
+}
+
+@PostMapping("/verify-otp")
+public ResponseEntity<?> verifyOtp(
+
+        @RequestParam String email,
+        @RequestParam String otp
+
+) {
+
+    authService.verifyOtp(
+        email,
+        otp
+    );
+
+    return ResponseEntity.ok(
+    Map.of(
+        "message",
+        "OTP verified"
+    )
+);
+}
+
+@PostMapping("/reset-password")
+public ResponseEntity<?> resetPassword(
+
+        @RequestParam String email,
+
+        @RequestParam String otp,
+
+        @RequestParam String newPassword
+
+) {
+
+    authService.resetPassword(
+        email,
+        otp,
+        newPassword
+    );
+
+   return ResponseEntity.ok(
+    Map.of(
+        "message",
+        "Password changed"
+    )
+);
+}
+
     // ✅ REFRESH TOKEN ROTATION — unchanged, correct
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(

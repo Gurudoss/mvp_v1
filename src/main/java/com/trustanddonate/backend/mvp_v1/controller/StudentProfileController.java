@@ -1,6 +1,7 @@
 package com.trustanddonate.backend.mvp_v1.controller;
 
 import com.trustanddonate.backend.mvp_v1.dto.response.StudentProfileResponse;
+import com.trustanddonate.backend.mvp_v1.dto.StudentProfileDto;
 import com.trustanddonate.backend.mvp_v1.service.CurrentUserService;
 import com.trustanddonate.backend.mvp_v1.service.StudentProfileService;
 import org.springframework.http.ResponseEntity;
@@ -25,19 +26,15 @@ public class StudentProfileController {
     // ✅ CREATE OR UPDATE PROFILE
     // Frontend sends: { fullName, phoneNumber, collegeName, course, city, state }
     @PostMapping
-    public ResponseEntity<?> createOrUpdate(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> createOrUpdate(@RequestBody StudentProfileDto request) {
         String email = currentUserService.getCurrentUser().getEmail();
         service.createOrUpdateProfile(
                 email,
-                body.get("fullName"),
-                body.get("phoneNumber"),
-                body.get("collegeName"),
-                body.get("course"),
-                body.get("city"),    // ✅ FIX: was missing
-                body.get("state")    // ✅ FIX: was missing
+                request
         );
         return ResponseEntity.ok(Map.of("message", "Profile saved successfully"));
     }
+    
 
     // ✅ GET MY PROFILE — frontend checks profile.fullName to decide redirect
     @GetMapping("/me")

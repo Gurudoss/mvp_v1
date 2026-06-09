@@ -20,8 +20,7 @@ public interface StudentRequestRepository extends JpaRepository<StudentRequest, 
 
     //  SecureFileController path lookups
     Optional<StudentRequest> findByFeeReceiptPath(String path);
-    Optional<StudentRequest> findByFeeStructurePath(String path);
-    Optional<StudentRequest> findByCollegeNoticePath(String path);
+    
 
     //  Student owns request checks (simple, no fetch — used for ownership checks only)
     Optional<StudentRequest> findByIdAndStudent(Long id, User student);
@@ -77,7 +76,10 @@ Optional<StudentRequest> findByIdWithAllAssociations(@Param("id") Long id);
 
     //  AdminService.runFraudChecks — detect duplicate phone numbers
     List<StudentRequest> findByGuardianPhoneNumber(String phoneNumber);
-    List<StudentRequest> findByPhoneNumber(String phoneNumber);
+
+    // Search requests where the student's profile phone matches
+    @Query("SELECT r FROM StudentRequest r JOIN r.student u JOIN StudentProfile p ON p.user = u WHERE p.phoneNumber = :phoneNumber")
+    List<StudentRequest> findByStudentProfilePhoneNumber(@Param("phoneNumber") String phoneNumber);
 
     //  Admin search — searches studentName via r.student.name (User entity)
     @Query("SELECT r FROM StudentRequest r JOIN FETCH r.student s " +
@@ -112,4 +114,35 @@ Optional<StudentRequest> findByIdWithAllAssociations(@Param("id") Long id);
             @Param("maxAmount") BigDecimal maxAmount,
             Pageable pageable
     );
+    @Query("""
+SELECT r FROM StudentRequest r
+LEFT JOIN FETCH r.documents
+LEFT JOIN FETCH r.donations
+WHERE r.id = :id
+""")
+Optional<StudentRequest> findByIdWithDocumentsAndDonations(
+    @Param("id") Long id
+);
+
+@Query("""
+SELECT r FROM StudentRequest r
+WHERE r.status IN :statuses
+AND (
+    :search IS NULL OR
+    LOWER(r.purpose) LIKE :search OR
+    LOWER(r.collegeName) LIKE :search
+)
+AND (:minAmount IS NULL OR r.amountRequested >= :minAmount)
+AND (:maxAmount IS NULL OR r.amountRequested <= :maxAmount)
+ORDER BY r.createdAt DESC
+""")
+Page<StudentRequest> searchForDonorStatuses(
+        @Param("statuses") List<RequestStatus> statuses,
+        @Param("search") String search,
+        @Param("minAmount") BigDecimal minAmount,
+        @Param("maxAmount") BigDecimal maxAmount,
+        Pageable pageable
+);
+
+    
 }

@@ -10,7 +10,6 @@ public class AdminRequestResponse {
     private String studentEmail;
 
     // Student profile extras (optional enrichment)
-    private String studentPhoneNumber;
     private String studentCity;
     private String studentState;
 
@@ -20,7 +19,7 @@ public class AdminRequestResponse {
     private String year;
     private String studentIdNumber;
 
-    // ✅ FIX: parentName + parentPhone — AdminRequestReview reads these
+    //  FIX: parentName + parentPhone — AdminRequestReview reads these
     // Maps from entity: guardianName → parentName, guardianPhoneNumber → parentPhone
     private String parentName;
     private String parentPhone;
@@ -32,10 +31,6 @@ public class AdminRequestResponse {
     // Story
     private String purpose;
     // ✅ FIX: missing familyBackground + consequence — AdminRequestReview shows full story
-    private String familyBackground;
-    private String consequence;
-
-    private String collegePaymentDetails;
 
     // ✅ FIX: String — frontend: new Date(request.deadline).toLocaleDateString()
     private String deadline;
@@ -43,19 +38,20 @@ public class AdminRequestResponse {
     private String status;
     private String urgency;
     private String rejectionReason;
-
-   private Integer age;
 private String phoneNumber;
+    private String paymentType; // UPI / BANK / LINK
 
-private String collegeWebsite;
-private String collegeContactNumber;
-private String collegePaymentType;
-private String collegeBankName;
-private String collegeAccountNumber;
-private String collegeIfsc;
-private String collegeUpiId;
-private String collegePaymentLink;
-private String collegeNoticePath;
+    private String upiId;
+
+    private String accountName;
+    private String accountNumber;
+    private String bankName;
+    private String ifsc;
+
+    private String paymentLink;
+    private String paymentConfirmationMessage;
+private String paymentConfirmationFile;
+
     
 
     // Documents
@@ -80,9 +76,6 @@ private String collegeNoticePath;
 
     public String getStudentEmail() { return studentEmail; }
     public void setStudentEmail(String studentEmail) { this.studentEmail = studentEmail; }
-
-    public String getStudentPhoneNumber() { return studentPhoneNumber; }
-    public void setStudentPhoneNumber(String v) { this.studentPhoneNumber = v; }
 
     public String getStudentCity() { return studentCity; }
     public void setStudentCity(String v) { this.studentCity = v; }
@@ -117,15 +110,7 @@ private String collegeNoticePath;
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
 
-    public String getFamilyBackground() { return familyBackground; }
-    public void setFamilyBackground(String familyBackground) { this.familyBackground = familyBackground; }
-
-    public String getConsequence() { return consequence; }
-    public void setConsequence(String consequence) { this.consequence = consequence; }
-
-    public String getCollegePaymentDetails() { return collegePaymentDetails; }
-    public void setCollegePaymentDetails(String v) { this.collegePaymentDetails = v; }
-
+   
     public String getDeadline() { return deadline; }
     public void setDeadline(String deadline) { this.deadline = deadline; }
 
@@ -159,37 +144,36 @@ private String collegeNoticePath;
     public List<AdminDonationResponse> getPendingPayments() { return pendingPayments; }
     public void setPendingPayments(List<AdminDonationResponse> pendingPayments) { this.pendingPayments = pendingPayments; }
 
-    public Integer getAge() { return age; }
-    public void setAge(Integer age) { this.age = age; }
 
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
 
-    public String getCollegeWebsite() { return collegeWebsite; }
-    public void setCollegeWebsite(String collegeWebsite) { this.collegeWebsite = collegeWebsite;}
+    public String getPaymentType() { return paymentType; }
+    public void setPaymentType(String paymentType) { this.paymentType = paymentType; }
 
-    public String getCollegeContactNumber() { return collegeContactNumber; }
-    public void setCollegeContactNumber(String collegeContactNumber) { this.collegeContactNumber = collegeContactNumber; }
+    public String getUpiId() { return upiId; }
+    public void setUpiId(String upiId) { this.upiId = upiId; }
 
-    public String getCollegePaymentType() { return collegePaymentType; }
-    public void setCollegePaymentType(String collegePaymentType) { this.collegePaymentType = collegePaymentType; }
+    public String getAccountName() { return accountName; }
+    public void setAccountName(String accountName) { this.accountName = accountName; }
 
-    public String getCollegeBankName() { return collegeBankName; }
-    public void setCollegeBankName(String collegeBankName) { this.collegeBankName = collegeBankName; }
+    public String getAccountNumber() { return accountNumber; }
+    public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
 
-    public String getCollegeAccountNumber() { return collegeAccountNumber; }
-    public void setCollegeAccountNumber(String collegeAccountNumber) { this.collegeAccountNumber = collegeAccountNumber; }
+    public String getBankName() { return bankName; }
+    public void setBankName(String bankName) { this.bankName = bankName; }
 
-    public String getCollegeIfsc() { return collegeIfsc; }
-    public void setCollegeIfsc(String collegeIfsc) { this.collegeIfsc = collegeIfsc; }
+    public String getIfsc() { return ifsc; }
+    public void setIfsc(String ifsc) { this.ifsc = ifsc; }
 
-    public String getCollegeUpiId() { return collegeUpiId; }
-    public void setCollegeUpiId(String collegeUpiId) { this.collegeUpiId = collegeUpiId; }  
+    public String getPaymentLink() { return paymentLink; }
+    public void setPaymentLink(String paymentLink) { this.paymentLink = paymentLink; }
 
-    public String getCollegePaymentLink() { return collegePaymentLink; }
-    public void setCollegePaymentLink(String collegePaymentLink) { this.collegePaymentLink = collegePaymentLink; }
+    public String getPaymentConfirmationMessage() { return paymentConfirmationMessage; }
+    public void setPaymentConfirmationMessage(String paymentConfirmationMessage) { this.paymentConfirmationMessage = paymentConfirmationMessage; }
 
-    public String getCollegeNoticePath() { return collegeNoticePath; }
-    public void setCollegeNoticePath(String collegeNoticePath) { this.collegeNoticePath = collegeNoticePath; }
+    public String getPaymentConfirmationFile() { return paymentConfirmationFile; }
+    public void setPaymentConfirmationFile(String paymentConfirmationFile) { this.paymentConfirmationFile = paymentConfirmationFile; }
+
 
 }

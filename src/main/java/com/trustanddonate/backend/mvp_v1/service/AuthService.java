@@ -10,6 +10,7 @@ import com.trustanddonate.backend.mvp_v1.repository.RefreshTokenRepository;
 import com.trustanddonate.backend.mvp_v1.repository.UserRepository;
 import com.trustanddonate.backend.mvp_v1.security.JwtUtil;
 import com.trustanddonate.backend.mvp_v1.security.LoginAttemptService;
+import com.trustanddonate.backend.mvp_v1.service.EmailService;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,19 +26,22 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final LoginAttemptService loginAttemptService;
+    private final EmailService emailService;
 
     public AuthService(
             UserRepository userRepo,
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
             RefreshTokenRepository refreshRepo,
-            LoginAttemptService loginAttemptService
+            LoginAttemptService loginAttemptService,
+            EmailService emailService
     ) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.refreshRepo = refreshRepo;
         this.loginAttemptService = loginAttemptService;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -93,6 +97,94 @@ public class AuthService {
 
         return new LoginResponse(accessToken, refreshToken, userDto);
     }
+
+    public void forgotPassword(
+        String email
+) {
+
+    User user =
+        userRepo.findByEmail(email)
+            .orElseThrow(() ->
+                new RuntimeException(
+                    "User not found"
+                )
+            );
+
+    String otp =
+        String.valueOf(
+            (int)(
+                Math.random() * 900000
+            ) + 100000
+        );
+
+    user.setResetOtp(otp);
+
+    user.setResetOtpExpiry(
+        LocalDateTime.now().plusMinutes(10)
+    );
+
+    userRepo.save(user);
+
+    emailService.sendOtp(
+        email,
+        otp
+    );
+}
+
+public void verifyOtp(
+        String email,
+        String otp
+) {
+
+    User user =
+        userRepo.findByEmail(email)
+            .orElseThrow();
+
+    if (
+        !otp.equals(user.getResetOtp())
+    ) {
+
+        throw new RuntimeException(
+            "Invalid OTP"
+        );
+    }
+
+    if (
+        user.getResetOtpExpiry()
+            .isBefore(LocalDateTime.now())
+    ) {
+
+        throw new RuntimeException(
+            "OTP expired"
+        );
+    }
+}
+
+public void resetPassword(
+
+        String email,
+        String otp,
+        String newPassword
+
+) {
+
+    verifyOtp(email, otp);
+
+    User user =
+        userRepo.findByEmail(email)
+            .orElseThrow();
+
+    user.setPassword(
+        passwordEncoder.encode(
+            newPassword
+        )
+    );
+
+    user.setResetOtp(null);
+    user.setResetOtpExpiry(null);
+
+    userRepo.save(user);
+}
 
     @Transactional
     public void logoutByRefreshToken(String token) {
