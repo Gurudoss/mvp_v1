@@ -34,6 +34,8 @@ public class DonorRequestResponse {
     private boolean paymentPending;
     private String profilePhotoPath;
 
+    private boolean hasDonated;
+
     private boolean verified;
 
 private boolean paymentRejected;
@@ -147,4 +149,7 @@ private String paymentConfirmationFile;
 
     public String getPaymentRejectionReason() { return paymentRejectionReason; }
     public void setPaymentRejectionReason(String paymentRejectionReason) { this.paymentRejectionReason = paymentRejectionReason; }
+
+    public boolean isHasDonated() { return hasDonated; }
+    public void setHasDonated(boolean hasDonated) { this.hasDonated = hasDonated; }
 }

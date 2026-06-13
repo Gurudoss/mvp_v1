@@ -211,6 +211,9 @@ if (donation != null) {
         boolean donorHasDonation =
         req.getDonations() != null &&
         !req.getDonations().isEmpty();
+        dto.setHasDonated(
+    donorHasDonation
+);
 
 boolean pending =
         donorHasDonation &&
